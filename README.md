@@ -1,2 +1,89 @@
 # CC_Fixe
 
+TODO:
+-
+-
+-
+
+Formatar em JSON os dados, com blocos dedicados a cada informação a transmitir (entre eles id de mensagem)
+
+Mission Link
+
+Mission Request
+- definir timeout
+- reenviar até receber ACK
+- (vale a pena colocar qual o rover a pedir na mensagem? nao é suposto a nave mae ja conhecer o IP de que recebe?)
+
+Mission ACK
+- definir timeout (relativamente longo)
+- passar mission_id e parâmetros
+
+Progress Report
+- mission% (estimado)
+- tarefa atual
+- enviar periodicamente e/ou aquando de tarefas executadas
+
+Mission FYN
+- enviar resultados da missão
+- deve esperar ACK (timeout)
+
+——————————————————————————————————
+Nave-Mãe UDP ordens para rovers (cada um com um router)
+
+Protocolo de aplicação para garantir que pacotes chegam com integridade
+(Implementar TCP parcial nesta merda em camada de aplicação)
+
+
+Rovers devolvem telemetria em TCP
+
+MotherShip com configuração predefinida dos rovers que tem (e IPS) e rovers igual para a mae
+OU
+Incializar com pedidos de inscrição dos rovers para a nave mae
+
+Nave mae pode nem conhecer os rovers e so mandar para qualquer disponivel desempenhar (meh)
+——————————————————————————————————
+——————————————————————————————————
+Ground Control -> Planeta base que gere a nave-mae
+API HTTP para comunicação
+http:// … que apenas devolve a info pedida (como um comando)
+
+Obter estatisticas e display das mesmas (display é extra, faz simples)
+
+————————
+- Automatizar inicialização do CORE :
+————————
+
+Telemetria e missoes e requerimentos das mesmas por definir
+
+Telemetria (definir rate de update)
+- Coordenadas (x,y,z)
+- Orientação º
+- Temperatura
+- Vento
+- Inclinação º
+- Humidade
+- Radiação
+- Pressão atmosférica
+- Velocidade
+- emMovimento: T/F
+- Luminosidade(?)
+- Energia / Combustível % (recarregar com luminosidade)
+- Estado (Idle / Missao em desempenho / Resting)
+    - PROGRESSO DA MISSAO (depende de cada uma os parametros especificos)
+
+
+Missoes (atualizar estado da missao atraves de UDP)
+- Mapear zona
+- Recolher Amostra
+- Tirar foto, vídeo
+- 
+
+ENERGIA
+- paineis solares
+- deverá ter um pequeno consumo contínuo (associado a manter os sistemas de telemetria)
+- a certas horas do dia (e a recarga ate pode variar com a luminosidade) recarrega naturalmente
+- atribuir uma carga mínima necessária para aceitar determinadas missões
+- carga mínima deve poder acomodar uma "noite" a enviar telemetria
+- comunicar estado Recharging na telemetria se não tiver bateria para qualquer missão
+
+
