@@ -159,6 +159,23 @@ Telemetria (definir rate de update)
 - Energia / Combustível % (recarregar com luminosidade)
 - Estado (Idle / Missao em desempenho / Resting)
     - PROGRESSO DA MISSAO (depende de cada uma os parametros especificos)
+ 
+  {
+  "type":"TELEMETRY",
+  "rover_id":"R-002",
+  "mission_id": "M-001",        # null if idle
+  "timestamp":"2025-10-21T12:00:00Z",
+  "position":[10.5,15.2,0.0],
+  "temperatura":
+  "radiation": 0.03
+  "Humidade":
+  "vento":
+  "status":"em_missao", (disponivel, recharging)
+  "battery":74.2, (deve ter um minimo para aceitar uma missão)
+  "speed":1.3,
+}
+\n
+
 
 
 Missoes (atualizar estado da missao atraves de UDP)
