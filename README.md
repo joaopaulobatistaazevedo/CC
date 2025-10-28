@@ -1,5 +1,15 @@
 # CC_Fixe – Protocolo de Missões e Telemetria
 
+## TODO
+- formato das mensagens ao nivel de bytes (tipo para arrays de tamanho variavel e assim) esta feito?
+- o tipo da missão deveria ser um int cujo valor associado é reconhecido por cada rover, poupa imensos bytes de transmissão, mesmo para o id de rover (digo eu)
+(cada caracter no formato do JSON é tambem mais um byte, talvez depois encurtar o nome das cenas)
+
+- Definir stack de missões que a nave-mãe pode atribuir, e prioridades das mesmas.
+- Implementar TCP parcial na camada de aplicação para integridade de pacotes UDP.
+- Inicialização automática do CORE, telemetria e missões.
+- Ground Control interage via API HTTP para obter estatísticas e controlar missões.
+
 ## Sumário
 
 - [Mission Link](#mission-link)
@@ -21,7 +31,6 @@ NaveMae -> Rover : ASSIGN_MISSION(seq=1201, mission_id=M-001)
 Rover -> NaveMae : ACK(seq=1201)       # confirmação de receção da missão
 ... Rover executa missão ...
 Rover -> NaveMae : MISSION_PROGRESS(seq=1202, progress=25)
-NaveMae -> Rover : ACK(seq=1202)
 ...
 Rover -> NaveMae : MISSION_COMPLETE(seq=1230)
 NaveMae -> Rover : ACK(seq=1230)
@@ -230,8 +239,52 @@ NaveMae -> Rover : ACK(seq=1230)
 **Missoes (atualizar estado da missao atraves de UDP)**
 
 - Mapear zona
+    - O Rover terá uma área de scan possível à sua volta, deverá percorrer a área de modo a scanear tudo.
+    - Parâmetros:
+        - coord1 (int,int); 
+        - coord2 (int,int);
+    - Progresso:
+        - Estado: "encaminhado"/"scan"
+        - Scan%: int
+    - Conclusão:
+        - ...?
+
 - Recolher Amostra
+    - O Rover move-se para as coordenadas definidas e recolhe (e até pode analisar) uma amostra do local. (Ou até especificas algo para recolher e ele procura até encontrar)
+    - Parâmetros:
+        - coord: (int,int);
+    - Progresso:
+        - Estado: "encaminhado"/"analisando"
+        - Distância ao destino: int (?)
+    - Conclusão:
+        - String: "Amostra recolhida. (inserir composição aqui)"
+
 - Tirar foto, vídeo
+    - O Rover tira um certo número de fotos ou um vídeo dos seus arredores, numa determinada coordenada.
+    - Parâmetros:
+        - coord: (int,int);
+        - image_count: int;
+        - resolution(?) deveria ser sempre a mesma...
+    - Progresso:
+        - Estado: "encaminhado"/"fotografando"
+        - n_Fotos: int
+    - Conclusão:
+        - "Fotos": String(?)
+
+- Manutenção de Rover (?)
+    - Parâmetros:
+        - coord: (int,int)
+        - tarefa: String
+    - Progresso:
+    - Conclusão:
+
+- Instalar dispositivo (?)
+    - Parâmetros:
+        - coord: (int,int)
+        - dispositivo: String
+    - Progresso:
+    - Conclusão:
+
 
 ## Arquitetura do Projeto
 
@@ -262,9 +315,3 @@ project/
     ├── nave_mae/
     └── ground_control/
 ```
-
-**Considerações adicionais:**
-
-- Implementar TCP parcial na camada de aplicação para integridade de pacotes UDP.
-- Inicialização automática do CORE, telemetria e missões.
-- Ground Control interage via API HTTP para obter estatísticas e controlar missões.
