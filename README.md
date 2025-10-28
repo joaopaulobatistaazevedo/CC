@@ -53,18 +53,64 @@ NaveMae -> Rover : ACK(seq=1230)
 ```json
 {
   "type": "ASSIGN_MISSION",
+  "task": "CAPTURE_IMAGES",
   "seq": 1201,
   "mission_id": "M-001",
-  "area": { "type": "rect", "x1": 100, "y1": 50, "x2": 120, "y2": 70 },
-  "task": "CAPTURE_IMAGES",
+  "area": {
+    "x1": 100,
+    "y1": 50,
+    "x2": 120,
+    "y2": 70
+  },
+  "parameters": {
+    "image_count": 10,
+    "resolution": [1920, 1080]
+  },
   "duration_seconds": 1800,
   "update_interval_seconds": 120
+}
+```
+
+```json
+{
+  "type": "ASSIGN_MISSION",
+  "task": "MAP_ZONE",
+  "seq": 1202,
+  "mission_id": "M-002",
+  "area": {
+    "x1": 200,
+    "y1": 100,
+    "x2": 250,
+    "y2": 150
+  },
+  "duration_seconds": 2400,
+  "update_interval_seconds": 120
+}
+```
+
+```json
+{
+  "type": "ASSIGN_MISSION",
+  "task": "COLLECT_SAMPLE",
+  "seq": 1203,
+  "mission_id": "M-003",
+  "target_location": {
+    "x": 85.3,
+    "y": 40.7
+  },
+  "parameters": {
+    "sample_type": "soil",
+    "depth_cm": 10
+  },
+  "duration_seconds": 900,
+  "update_interval_seconds": 60
 }
 ```
 
 **Notas:**
 
 - Implementar prioridade posteriormente com campo `"priority": "HIGH"`.
+- Meter a area a ser um retangulo ou um circulo etc.
 
 ### ACK
 
@@ -183,12 +229,9 @@ NaveMae -> Rover : ACK(seq=1230)
 
 **Missoes (atualizar estado da missao atraves de UDP)**
 
-- Mapear zona 
-- Recolher Amostra 
+- Mapear zona
+- Recolher Amostra
 - Tirar foto, vídeo
-- Instalar equipamento (sensores meteorológicos ou geofísicos, detectores de radiação, instrumentos de análise química)
-
----
 
 ## Arquitetura do Projeto
 
