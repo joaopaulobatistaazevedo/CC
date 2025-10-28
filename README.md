@@ -2,12 +2,12 @@
 
 ## Sumário
 
-- [Mission Link](#mission-link)  
-- [Mission Request / Assign / ACK](#mission-request-assign-ack)  
-- [Progress Report](#progress-report)  
-- [Mission Completion](#mission-completion)  
-- [Telemetria](#telemetria)  
-- [Arquitetura do Projeto](#arquitetura-do-projeto)  
+- [Mission Link](#mission-link)
+- [Mission Request / Assign / ACK](#mission-request-assign-ack)
+- [Progress Report](#progress-report)
+- [Mission Completion](#mission-completion)
+- [Telemetria](#telemetria)
+- [Arquitetura do Projeto](#arquitetura-do-projeto)
 
 ---
 
@@ -43,8 +43,9 @@ NaveMae -> Rover : ACK(seq=1230)
 }
 ```
 
-**Notas:**  
-- Definir timeout e reenviar até receber `ASSIGN_MISSION`.  
+**Notas:**
+
+- Definir timeout e reenviar até receber `ASSIGN_MISSION`.
 - O rover_id pode ser incluído mesmo que a Nave-Mãe já conheça o rover.
 
 ### ASSIGN_MISSION
@@ -54,14 +55,15 @@ NaveMae -> Rover : ACK(seq=1230)
   "type": "ASSIGN_MISSION",
   "seq": 1201,
   "mission_id": "M-001",
-  "area": {"type":"rect","x1":100,"y1":50,"x2":120,"y2":70},
+  "area": { "type": "rect", "x1": 100, "y1": 50, "x2": 120, "y2": 70 },
   "task": "CAPTURE_IMAGES",
   "duration_seconds": 1800,
   "update_interval_seconds": 120
 }
 ```
 
-**Notas:**  
+**Notas:**
+
 - Implementar prioridade posteriormente com campo `"priority": "HIGH"`.
 
 ### ACK
@@ -76,7 +78,7 @@ NaveMae -> Rover : ACK(seq=1230)
 }
 ```
 
-- Timeout deve ser relativamente longo.  
+- Timeout deve ser relativamente longo.
 - Passar `mission_id` e parâmetros da missão.
 
 ---
@@ -109,7 +111,8 @@ NaveMae -> Rover : ACK(seq=1230)
 }
 ```
 
-**Notas:**  
+**Notas:**
+
 - Enviar periodicamente ou ao completar tarefas específicas.
 
 ---
@@ -145,8 +148,8 @@ NaveMae -> Rover : ACK(seq=1230)
 
 ## Telemetria
 
-- Comunicação via TCP  
-- Taxa de atualização configurável  
+- Comunicação via TCP
+- Taxa de atualização configurável
 - Campos essenciais:
 
 ```json
@@ -167,10 +170,23 @@ NaveMae -> Rover : ACK(seq=1230)
 }
 ```
 
-**Notas:**  
-- Estado do rover: `"disponivel"`, `"em_missao"`, `"recharging"`.  
-- Bateria mínima deve ser considerada para aceitar missões.  
-- Recharging automático se bateria insuficiente.  
+**Notas:**
+
+- Estado do rover: `"disponivel"`, `"em_missao"`, `"recharging"`.
+- Bateria mínima deve ser considerada para aceitar missões.
+- Recharging automático se bateria insuficiente.
+- paineis solares
+- deverá ter um pequeno consumo contínuo (associado a manter os sistemas de telemetria)
+- a certas horas do dia (e a recarga ate pode variar com a luminosidade) recarrega naturalmente
+- atribuir uma carga mínima necessária para aceitar determinadas missões - carga mínima deve poder acomodar uma "noite" a enviar telemetria
+- comunicar estado Recharging na telemetria se não tiver bateria para qualquer missão
+
+**Missoes (atualizar estado da missao atraves de UDP)**
+
+- Mapear zona 
+- Recolher Amostra 
+- Tirar foto, vídeo
+- Instalar equipamento (sensores meteorológicos ou geofísicos, detectores de radiação, instrumentos de análise química)
 
 ---
 
@@ -200,7 +216,8 @@ project/
     ├── message_format.py       # Serialização JSON, validação, etc.
 ```
 
-**Considerações adicionais:**  
-- Implementar TCP parcial na camada de aplicação para integridade de pacotes UDP.  
-- Inicialização automática do CORE, telemetria e missões.  
+**Considerações adicionais:**
+
+- Implementar TCP parcial na camada de aplicação para integridade de pacotes UDP.
+- Inicialização automática do CORE, telemetria e missões.
 - Ground Control interage via API HTTP para obter estatísticas e controlar missões.
