@@ -9,23 +9,112 @@ Formatar em JSON os dados, com blocos dedicados a cada informação a transmitir
 
 Mission Link
 
+Rover -> NaveMae : REQUEST_MISSION(seq=1201)
+NaveMae -> Rover : ASSIGN_MISSION(seq=1201, mission_id=M-001)
+Rover -> NaveMae : ACK(seq=1201)       # confirmação de receção da missão
+... Rover executa missão ...
+Rover -> NaveMae : MISSION_PROGRESS(seq=1202, progress=25)
+NaveMae -> Rover : ACK(seq=1202)
+...
+Rover -> NaveMae : MISSION_COMPLETE(seq=1230)
+NaveMae -> Rover : ACK(seq=1230)
+
+
+
 Mission Request
 - definir timeout
-- reenviar até receber ACK
+- reenviar até receber Assign Mission
 - (vale a pena colocar qual o rover a pedir na mensagem? nao é suposto a nave mae ja conhecer o IP de que recebe?)
+
+  {
+  "type": "REQUEST_MISSION",
+  "seq": 1201,
+  "rover_id": "R-002",
+  "status": "READY",
+  "capabilities": ["camera","drill"]
+
+}
+
+Assign Mission
+- podemos implementar perioridade posteriormente ("priority": "HIGH")
+
+{
+  "type": "ASSIGN_MISSION",
+  "seq": 1201,
+  "mission_id": "M-001",
+  "area": {"type":"rect","x1":100,"y1":50,"x2":120,"y2":70},
+  "task": "CAPTURE_IMAGES",
+  "duration_seconds": 1800,
+  "update_interval_seconds": 120,
+}
+
 
 Mission ACK
 - definir timeout (relativamente longo)
 - passar mission_id e parâmetros
+
+
+{
+  "type": "ACK",
+  "seq": 1201,
+  "ref_type": "ASSIGN_MISSION",
+  "ref_id": "M-001",
+  "rover_id": "R-002"
+}
+
+
+  
+
 
 Progress Report
 - mission% (estimado)
 - tarefa atual
 - enviar periodicamente e/ou aquando de tarefas executadas
 
+  {
+  "type": "MISSION_PROGRESS",
+  "seq": 1202,
+  "mission_id": "M-001",
+  "rover_id": "R-002",
+  "timestamp": "2025-10-21T12:15:00Z",
+  "progress_percent": 45.0,
+  "status": "navigating",
+}
+
+
+
+{
+  "type": "ACK",
+  "seq": 1202,
+  "ref_type": "MISSION_PROGRESS",
+  "ref_id": "M-001",
+  "rover_id": "R-002"
+}
+
 Mission FYN
 - enviar resultados da missão
 - deve esperar ACK (timeout)
+
+  {
+  "type": "MISSION_COMPLETE",
+  "seq": 1230,
+  "mission_id": "M-001",
+  "rover_id": "R-002",
+  "result": "SUCCESS",
+  "summary": "10 images collected"
+
+}
+
+{
+  "type": "ACK",
+  "seq": 1230,
+  "ref_type": "MISSION_COMPLETE",
+  "ref_id": "M-001",
+  "rover_id": "R-002"
+}
+
+
+
 
 ——————————————————————————————————
 Nave-Mãe UDP ordens para rovers (cada um com um router)
