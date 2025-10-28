@@ -1,14 +1,21 @@
-# CC_Fixe
+# CC_Fixe – Protocolo de Missões e Telemetria
 
-TODO:
--
--
--
+## Sumário
 
-Formatar em JSON os dados, com blocos dedicados a cada informação a transmitir (entre eles id de mensagem)
+- [Mission Link](#mission-link)  
+- [Mission Request / Assign / ACK](#mission-request-assign-ack)  
+- [Progress Report](#progress-report)  
+- [Mission Completion](#mission-completion)  
+- [Telemetria](#telemetria)  
+- [Arquitetura do Projeto](#arquitetura-do-projeto)  
 
-Mission Link
+---
 
+## Mission Link
+
+Fluxo de comunicação entre Rover e Nave-Mãe via UDP (MissionLink):
+
+```
 Rover -> NaveMae : REQUEST_MISSION(seq=1201)
 NaveMae -> Rover : ASSIGN_MISSION(seq=1201, mission_id=M-001)
 Rover -> NaveMae : ACK(seq=1201)       # confirmação de receção da missão
@@ -18,26 +25,31 @@ NaveMae -> Rover : ACK(seq=1202)
 ...
 Rover -> NaveMae : MISSION_COMPLETE(seq=1230)
 NaveMae -> Rover : ACK(seq=1230)
+```
 
+---
 
+## Mission Request / Assign / ACK
 
-Mission Request
-- definir timeout
-- reenviar até receber Assign Mission
-- (vale a pena colocar qual o rover a pedir na mensagem? nao é suposto a nave mae ja conhecer o IP de que recebe?)
+### REQUEST_MISSION
 
-  {
+```json
+{
   "type": "REQUEST_MISSION",
   "seq": 1201,
   "rover_id": "R-002",
   "status": "READY",
-  "capabilities": ["camera","drill"]
-
+  "capabilities": ["camera", "drill"]
 }
+```
 
-Assign Mission
-- podemos implementar perioridade posteriormente ("priority": "HIGH")
+**Notas:**  
+- Definir timeout e reenviar até receber `ASSIGN_MISSION`.  
+- O rover_id pode ser incluído mesmo que a Nave-Mãe já conheça o rover.
 
+### ASSIGN_MISSION
+
+```json
 {
   "type": "ASSIGN_MISSION",
   "seq": 1201,
@@ -45,15 +57,16 @@ Assign Mission
   "area": {"type":"rect","x1":100,"y1":50,"x2":120,"y2":70},
   "task": "CAPTURE_IMAGES",
   "duration_seconds": 1800,
-  "update_interval_seconds": 120,
+  "update_interval_seconds": 120
 }
+```
 
+**Notas:**  
+- Implementar prioridade posteriormente com campo `"priority": "HIGH"`.
 
-Mission ACK
-- definir timeout (relativamente longo)
-- passar mission_id e parâmetros
+### ACK
 
-
+```json
 {
   "type": "ACK",
   "seq": 1201,
@@ -61,28 +74,32 @@ Mission ACK
   "ref_id": "M-001",
   "rover_id": "R-002"
 }
+```
 
+- Timeout deve ser relativamente longo.  
+- Passar `mission_id` e parâmetros da missão.
 
-  
+---
 
+## Progress Report
 
-Progress Report
-- mission% (estimado)
-- tarefa atual
-- enviar periodicamente e/ou aquando de tarefas executadas
+### MISSION_PROGRESS
 
-  {
+```json
+{
   "type": "MISSION_PROGRESS",
   "seq": 1202,
   "mission_id": "M-001",
   "rover_id": "R-002",
   "timestamp": "2025-10-21T12:15:00Z",
   "progress_percent": 45.0,
-  "status": "navigating",
+  "status": "navigating"
 }
+```
 
+### ACK
 
-
+```json
 {
   "type": "ACK",
   "seq": 1202,
@@ -90,21 +107,31 @@ Progress Report
   "ref_id": "M-001",
   "rover_id": "R-002"
 }
+```
 
-Mission FYN
-- enviar resultados da missão
-- deve esperar ACK (timeout)
+**Notas:**  
+- Enviar periodicamente ou ao completar tarefas específicas.
 
-  {
+---
+
+## Mission Completion
+
+### MISSION_COMPLETE
+
+```json
+{
   "type": "MISSION_COMPLETE",
   "seq": 1230,
   "mission_id": "M-001",
   "rover_id": "R-002",
   "result": "SUCCESS",
   "summary": "10 images collected"
-
 }
+```
 
+### ACK
+
+```json
 {
   "type": "ACK",
   "seq": 1230,
@@ -112,84 +139,68 @@ Mission FYN
   "ref_id": "M-001",
   "rover_id": "R-002"
 }
+```
 
+---
 
+## Telemetria
 
+- Comunicação via TCP  
+- Taxa de atualização configurável  
+- Campos essenciais:
 
-——————————————————————————————————
-Nave-Mãe UDP ordens para rovers (cada um com um router)
-
-Protocolo de aplicação para garantir que pacotes chegam com integridade
-(Implementar TCP parcial nesta merda em camada de aplicação)
-
-
-Rovers devolvem telemetria em TCP
-
-MotherShip com configuração predefinida dos rovers que tem (e IPS) e rovers igual para a mae
-OU
-Incializar com pedidos de inscrição dos rovers para a nave mae
-
-Nave mae pode nem conhecer os rovers e so mandar para qualquer disponivel desempenhar (meh)
-——————————————————————————————————
-——————————————————————————————————
-Ground Control -> Planeta base que gere a nave-mae
-API HTTP para comunicação
-http:// … que apenas devolve a info pedida (como um comando)
-
-Obter estatisticas e display das mesmas (display é extra, faz simples)
-
-————————
-- Automatizar inicialização do CORE :
-————————
-
-Telemetria e missoes e requerimentos das mesmas por definir
-
-Telemetria (definir rate de update)
-- Coordenadas (x,y,z)
-- Orientação º
-- Temperatura
-- Vento
-- Inclinação º
-- Humidade
-- Radiação
-- Pressão atmosférica
-- Velocidade
-- emMovimento: T/F
-- Luminosidade(?)
-- Energia / Combustível % (recarregar com luminosidade)
-- Estado (Idle / Missao em desempenho / Resting)
-    - PROGRESSO DA MISSAO (depende de cada uma os parametros especificos)
- 
-  {
-  "type":"TELEMETRY",
-  "rover_id":"R-002",
-  "mission_id": "M-001",        # null if idle
-  "timestamp":"2025-10-21T12:00:00Z",
-  "position":[10.5,15.2,0.0],
-  "temperatura":
-  "radiation": 0.03
-  "Humidade":
-  "vento":
-  "status":"em_missao", (disponivel, recharging)
-  "battery":74.2, (deve ter um minimo para aceitar uma missão)
-  "speed":1.3,
+```json
+{
+  "type": "TELEMETRY",
+  "rover_id": "R-002",
+  "mission_id": "M-001",
+  "timestamp": "2025-10-21T12:00:00Z",
+  "position": [10.5, 15.2, 0.0],
+  "temperatura": 22.5,
+  "radiation": 0.03,
+  "humidade": 40.2,
+  "vento": 3.5,
+  "status": "em_missao",
+  "battery": 74.2,
+  "speed": 1.3,
+  "emMovimento": true
 }
-\n
+```
 
+**Notas:**  
+- Estado do rover: `"disponivel"`, `"em_missao"`, `"recharging"`.  
+- Bateria mínima deve ser considerada para aceitar missões.  
+- Recharging automático se bateria insuficiente.  
 
+---
 
-Missoes (atualizar estado da missao atraves de UDP)
-- Mapear zona
-- Recolher Amostra
-- Tirar foto, vídeo
-- 
+## Arquitetura do Projeto
 
-ENERGIA
-- paineis solares
-- deverá ter um pequeno consumo contínuo (associado a manter os sistemas de telemetria)
-- a certas horas do dia (e a recarga ate pode variar com a luminosidade) recarrega naturalmente
-- atribuir uma carga mínima necessária para aceitar determinadas missões
-- carga mínima deve poder acomodar uma "noite" a enviar telemetria
-- comunicar estado Recharging na telemetria se não tiver bateria para qualquer missão
+```
+project/
+│
+├── mission/
+│   ├── mission_server.py       # UDP server (MissionLink)
+│   ├── mission_protocol.py     # Definição do formato das mensagens ML
+│
+├── telemetry/
+│   ├── telemetry_server.py     # TCP server (TelemetryStream)
+│   ├── telemetry_protocol.py   # Definição do formato das mensagens TS
+│
+├── api/
+│   ├── observation_api.py      # Flask/FastAPI para mostrar dados
+│   ├── static/                 # HTML/CSS/JS do painel de controlo
+│
+├── rover/
+│   ├── rover_client.py         # Cliente UDP/TCP
+│   ├── rover_config.json       # Configurações (ID, posição inicial, etc.)
+│
+└── common/
+    ├── utils.py                # Funções partilhadas
+    ├── message_format.py       # Serialização JSON, validação, etc.
+```
 
-
+**Considerações adicionais:**  
+- Implementar TCP parcial na camada de aplicação para integridade de pacotes UDP.  
+- Inicialização automática do CORE, telemetria e missões.  
+- Ground Control interage via API HTTP para obter estatísticas e controlar missões.
