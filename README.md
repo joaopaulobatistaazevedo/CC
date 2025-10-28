@@ -29,7 +29,7 @@ NaveMae -> Rover : ACK(seq=1230)
 
 ---
 
-## Mission Request / Assign / ACK
+## Mission Request / Assign / ACK (UDP)
 
 ### REQUEST_MISSION
 
@@ -192,7 +192,7 @@ NaveMae -> Rover : ACK(seq=1230)
 
 ---
 
-## Telemetria
+## Telemetria (TCP)
 
 - Comunicação via TCP
 - Taxa de atualização configurável
@@ -238,25 +238,29 @@ NaveMae -> Rover : ACK(seq=1230)
 ```
 project/
 │
-├── mission/
-│   ├── mission_server.py       # UDP server (MissionLink)
-│   ├── mission_protocol.py     # Definição do formato das mensagens ML
+├── rover/                     # Código que roda nos rovers
+│   ├── mission_client.py      # Cliente UDP MissionLink
+│   ├── telemetry_client.py    # Cliente TCP TelemetryStream
+│   └── config.json            # ID, posição inicial, parâmetros do rover
 │
-├── telemetry/
-│   ├── telemetry_server.py     # TCP server (TelemetryStream)
-│   ├── telemetry_protocol.py   # Definição do formato das mensagens TS
+├── nave_mae/                  # Servidor central
+│   ├── mission_server.py      # UDP MissionLink
+│   ├── telemetry_server.py    # TCP TelemetryStream
+│   ├── observation_api.py     # API HTTP/WebSocket para Ground Control
+│   └── utils.py               # Funções auxiliares (logs, validação, parsing)
 │
-├── api/
-│   ├── observation_api.py      # Flask/FastAPI para mostrar dados
-│   ├── static/                 # HTML/CSS/JS do painel de controlo
+├── ground_control/            # Interface humana
+│   ├── client_api.py          # Consome API da Nave-Mãe
+│   └── static/                # HTML/CSS/JS painel
 │
-├── rover/
-│   ├── rover_client.py         # Cliente UDP/TCP
-│   ├── rover_config.json       # Configurações (ID, posição inicial, etc.)
+├── common/                    # Código partilhado
+│   ├── message_format.py      # Serialização e validação JSON
+│   └── utils.py               # Funções auxiliares comuns
 │
-└── common/
-    ├── utils.py                # Funções partilhadas
-    ├── message_format.py       # Serialização JSON, validação, etc.
+└── tests/
+    ├── rover/
+    ├── nave_mae/
+    └── ground_control/
 ```
 
 **Considerações adicionais:**
