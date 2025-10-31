@@ -1,9 +1,10 @@
 # CC_Fixe – Protocolo de Missões e Telemetria
 
 ## TODO
+
 - formato das mensagens ao nivel de bytes (tipo para arrays de tamanho variavel e assim) esta feito?
 - o tipo da missão deveria ser um int cujo valor associado é reconhecido por cada rover, poupa imensos bytes de transmissão, mesmo para o id de rover (digo eu)
-(cada caracter no formato do JSON é tambem mais um byte, talvez depois encurtar o nome das cenas)
+  (cada caracter no formato do JSON é tambem mais um byte, talvez depois encurtar o nome das cenas)
 
 - Definir stack de missões que a nave-mãe pode atribuir, e prioridades das mesmas.
 - Implementar TCP parcial na camada de aplicação para integridade de pacotes UDP.
@@ -239,79 +240,80 @@ NaveMae -> Rover : ACK(seq=1230)
 **Missoes (atualizar estado da missao atraves de UDP)**
 
 - Mapear zona
-    - O Rover terá uma área de scan possível à sua volta, deverá percorrer a área de modo a scanear tudo.
-    - Parâmetros:
-        - coord1 (int,int); 
-        - coord2 (int,int);
-    - Progresso:
-        - Estado: "encaminhado"/"scan"
-        - Scan%: int
-    - Conclusão:
-        - ...?
+
+  - O Rover terá uma área de scan possível à sua volta, deverá percorrer a área de modo a scanear tudo.
+  - Parâmetros:
+    - coord1 (int,int);
+    - coord2 (int,int);
+  - Progresso:
+    - Estado: "encaminhado"/"scan"
+    - Scan%: int
+  - Conclusão:
+    - ...?
 
 - Recolher Amostra
-    - O Rover move-se para as coordenadas definidas e recolhe (e até pode analisar) uma amostra do local. (Ou até especificas algo para recolher e ele procura até encontrar)
-    - Parâmetros:
-        - coord: (int,int);
-    - Progresso:
-        - Estado: "encaminhado"/"analisando"
-        - Distância ao destino: int (?)
-    - Conclusão:
-        - String: "Amostra recolhida. (inserir composição aqui)"
+
+  - O Rover move-se para as coordenadas definidas e recolhe (e até pode analisar) uma amostra do local. (Ou até especificas algo para recolher e ele procura até encontrar)
+  - Parâmetros:
+    - coord: (int,int);
+  - Progresso:
+    - Estado: "encaminhado"/"analisando"
+    - Distância ao destino: int (?)
+  - Conclusão:
+    - String: "Amostra recolhida. (inserir composição aqui)"
 
 - Tirar foto, vídeo
-    - O Rover tira um certo número de fotos ou um vídeo dos seus arredores, numa determinada coordenada.
-    - Parâmetros:
-        - coord: (int,int);
-        - image_count: int;
-        - resolution(?) deveria ser sempre a mesma...
-    - Progresso:
-        - Estado: "encaminhado"/"fotografando"
-        - n_Fotos: int
-    - Conclusão:
-        - "Fotos": String(?)
+
+  - O Rover tira um certo número de fotos ou um vídeo dos seus arredores, numa determinada coordenada.
+  - Parâmetros:
+    - coord: (int,int);
+    - image_count: int;
+    - resolution(?) deveria ser sempre a mesma...
+  - Progresso:
+    - Estado: "encaminhado"/"fotografando"
+    - n_Fotos: int
+  - Conclusão:
+    - "Fotos": String(?)
 
 - Manutenção de Rover (?)
-    - Parâmetros:
-        - coord: (int,int)
-        - tarefa: String
-    - Progresso:
-    - Conclusão:
+
+  - Parâmetros:
+    - coord: (int,int)
+    - tarefa: String
+  - Progresso:
+  - Conclusão:
 
 - Instalar dispositivo (?)
-    - Parâmetros:
-        - coord: (int,int)
-        - dispositivo: String
-    - Progresso:
-    - Conclusão:
-
+  - Parâmetros:
+    - coord: (int,int)
+    - dispositivo: String
+  - Progresso:
+  - Conclusão:
 
 ## Arquitetura do Projeto
 
-```
-project/
-│
-├── rover/                     # Código que roda nos rovers
-│   ├── mission_client.py      # Cliente UDP MissionLink
-│   ├── telemetry_client.py    # Cliente TCP TelemetryStream
-│   └── config.json            # ID, posição inicial, parâmetros do rover
-│
-├── nave_mae/                  # Servidor central
-│   ├── mission_server.py      # UDP MissionLink
-│   ├── telemetry_server.py    # TCP TelemetryStream
-│   ├── observation_api.py     # API HTTP/WebSocket para Ground Control
-│   └── utils.py               # Funções auxiliares (logs, validação, parsing)
-│
-├── ground_control/            # Interface humana
-│   ├── client_api.py          # Consome API da Nave-Mãe
-│   └── static/                # HTML/CSS/JS painel
-│
-├── common/                    # Código partilhado
-│   ├── message_format.py      # Serialização e validação JSON
-│   └── utils.py               # Funções auxiliares comuns
-│
-└── tests/
-    ├── rover/
-    ├── nave_mae/
-    └── ground_control/
+# Como executar o projeto CC_Fixe
+
+- **rover/** – Código fonte dos rovers
+- **nave_mae/** – Código fonte da Nave-Mãe
+- **common/** – Estruturas de mensagens e funções partilhadas
+- **Makefile** – Compilação do projeto
+
+---
+
+## Compilar o Projeto
+
+Para compilar todos os ficheiros:
+
+```bash
+make all
+
+./server
+[Nave-Mãe] Servidor iniciado na porta 5000
+
+
+./client <ROVER_ID> <ROVER_PORT>
+./client 2 6000
+
+
 ```
