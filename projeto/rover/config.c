@@ -1,6 +1,0 @@
-// rover/config.h
-#define ROVER_ID "R-001"
-#define MISSION_SERVER_IP "10.0.0.20"
-#define MISSION_SERVER_PORT 5000
-#define TELEMETRY_SERVER_IP "10.0.0.20"
-#define TELEMETRY_SERVER_PORT 6000

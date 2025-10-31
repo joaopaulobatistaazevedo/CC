@@ -57,6 +57,7 @@ NaveMae -> Rover : ACK(seq=1230)
 
 - Definir timeout e reenviar até receber `ASSIGN_MISSION`.
 - O rover_id pode ser incluído mesmo que a Nave-Mãe já conheça o rover.
+- Os rover tem capacidades como "camera", "drill", "sensor_X", para a Nave-Mãe decidir que missões atribuir.
 
 ### ASSIGN_MISSION
 
