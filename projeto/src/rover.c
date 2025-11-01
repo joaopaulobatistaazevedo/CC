@@ -11,22 +11,24 @@
 #define ACK_TIMEOUT 10
 #define MAX_RETRIES 5
 
-int sock;
-struct sockaddr_in nave_addr;
-uint8_t ROVER_ID;
-uint16_t ROVER_PORT;
+int sock;                     // Socket UDP usado pelo rover
+struct sockaddr_in nave_addr; // Endereço da nave-mãe
+uint8_t ROVER_ID;             // Identificador único do rover
+uint16_t ROVER_PORT;          // Porta de comunicação do rover
 
 // ======================== Estruturas ============================
 
+// Estrutura que define as condições esperadas para o ACK
 typedef struct
 {
-    uint8_t expected_ref_type;
-    uint32_t expected_ref_id;
-    int check_ref_id;
+    uint8_t expected_ref_type; // Tipo de mensagem que esperamos no ACK
+    uint32_t expected_ref_id;  // ID de referência da mensagem esperada
+    int check_ref_id;          // Indica se o ID deve ser verificado (1) ou não (0)
 } AckConfig;
 
 // ======================== Funções Auxiliares ============================
 
+// Converte o nome de uma capacidade (ex: "CAMERA") para o código interno correspondente
 uint8_t parse_capability(const char *cap_name)
 {
     if (strcasecmp(cap_name, "CAMERA") == 0 || strcmp(cap_name, "0") == 0)
@@ -37,9 +39,10 @@ uint8_t parse_capability(const char *cap_name)
         return CAP_ANALYSIS_UNIT;
     if (strcasecmp(cap_name, "WEATHER") == 0 || strcmp(cap_name, "3") == 0)
         return CAP_WEATHER_SENSOR;
-    return 0xFF;
+    return 0xFF; // Valor inválido
 }
 
+// Envia uma mensagem UDP para a nave-mãe
 void udp_send(Message *msg)
 {
     sendto(sock, msg, sizeof(Message), 0, (struct sockaddr *)&nave_addr, sizeof(nave_addr));
@@ -47,13 +50,14 @@ void udp_send(Message *msg)
 
 // ======================== Envio Confiável ============================
 
+// Função genérica para envio confiável de mensagens (com retransmissão e espera de ACK)
 int reliable_send(Message *msg, AckConfig *ack_config)
 {
     int retries = 0;
     time_t last_send_time = 0;
     int ack_received = 0;
 
-    // Primeiro envio
+    // Envia a mensagem pela primeira vez
     udp_send(msg);
     last_send_time = time(NULL);
     retries++;
@@ -61,7 +65,7 @@ int reliable_send(Message *msg, AckConfig *ack_config)
     printf("[Rover %d] Mensagem enviada (tipo %d), aguardando ACK...\n",
            ROVER_ID, msg->type);
 
-    // Loop de espera e retransmissão
+    // Loop de espera e retransmissão até receber o ACK ou atingir o limite
     while (!ack_received && retries <= MAX_RETRIES)
     {
         fd_set readfds;
@@ -70,14 +74,14 @@ int reliable_send(Message *msg, AckConfig *ack_config)
         FD_ZERO(&readfds);
         FD_SET(sock, &readfds);
 
-        // Calcular tempo restante até próxima retransmissão
+        // Calcula o tempo restante até à próxima retransmissão
         time_t now = time(NULL);
         int elapsed = difftime(now, last_send_time);
         int remaining = ACK_TIMEOUT - elapsed;
 
         if (remaining <= 0)
         {
-            // Tempo esgotado, reenviar
+            // Se o tempo de espera expirou, reenviar a mensagem
             if (retries < MAX_RETRIES)
             {
                 udp_send(msg);
@@ -89,15 +93,18 @@ int reliable_send(Message *msg, AckConfig *ack_config)
             }
             else
             {
+                // Se já foram feitas demasiadas tentativas, abortar
                 printf("[Rover %d] Falha: ACK não recebido após %d tentativas\n",
                        ROVER_ID, MAX_RETRIES);
                 return 0;
             }
         }
 
+        // Configura o timeout para o select()
         tv.tv_sec = remaining;
         tv.tv_usec = 0;
 
+        // Espera por atividade no socket (receção de mensagens)
         int ready = select(sock + 1, &readfds, NULL, NULL, &tv);
 
         if (ready > 0)
@@ -106,13 +113,15 @@ int reliable_send(Message *msg, AckConfig *ack_config)
             struct sockaddr_in sender_addr;
             socklen_t sender_len = sizeof(sender_addr);
 
+            // Recebe mensagem vinda de qualquer origem
             ssize_t n = recvfrom(sock, &recv_msg, sizeof(Message), 0,
                                  (struct sockaddr *)&sender_addr, &sender_len);
 
-            // Validar tamanho e origem
+            // Ignora mensagens com tamanho incorreto
             if (n != sizeof(Message))
                 continue;
 
+            // Garante que a mensagem veio da nave-mãe
             if (sender_addr.sin_addr.s_addr != nave_addr.sin_addr.s_addr ||
                 sender_addr.sin_port != nave_addr.sin_port)
             {
@@ -120,9 +129,10 @@ int reliable_send(Message *msg, AckConfig *ack_config)
                 continue;
             }
 
+            // Verifica se é um ACK
             if (recv_msg.type == MSG_ACK)
             {
-                // Verificar se é o ACK que esperamos
+                // Verifica se o tipo e (opcionalmente) o ID correspondem ao esperado
                 int is_our_ack = (recv_msg.data.ack.ref_type == ack_config->expected_ref_type);
 
                 if (ack_config->check_ref_id)
@@ -131,6 +141,7 @@ int reliable_send(Message *msg, AckConfig *ack_config)
                                  (recv_msg.data.ack.ref_id == ack_config->expected_ref_id);
                 }
 
+                // Se for o ACK esperado, marca como recebido
                 if (is_our_ack)
                 {
                     ack_received = 1;
@@ -145,6 +156,7 @@ int reliable_send(Message *msg, AckConfig *ack_config)
 
 // ======================== Funções de Envio ============================
 
+// Envia pedido de missão à nave, com retransmissão automática
 int send_request_mission(uint8_t *caps, int cap_count)
 {
     Message msg = {0};
@@ -161,6 +173,7 @@ int send_request_mission(uint8_t *caps, int cap_count)
     return reliable_send(&msg, &ack_cfg);
 }
 
+// Envia ACK para confirmar receção de uma missão atribuída
 void send_ack(uint32_t mission_id)
 {
     Message msg = {0};
@@ -173,6 +186,7 @@ void send_ack(uint32_t mission_id)
     printf("[Rover %d] ACK enviado para missão %u\n", ROVER_ID, mission_id);
 }
 
+// Envia progresso de missão e espera pelo ACK correspondente
 int send_progress(uint32_t mission_id, uint8_t percent)
 {
     Message msg = {0};
@@ -190,6 +204,7 @@ int send_progress(uint32_t mission_id, uint8_t percent)
     return reliable_send(&msg, &ack_cfg);
 }
 
+// Envia mensagem de conclusão de missão
 int send_complete(uint32_t mission_id)
 {
     Message msg = {0};
@@ -209,15 +224,18 @@ int send_complete(uint32_t mission_id)
 
 // ======================== Execução de Missão ============================
 
+// Simula a execução de uma missão, enviando atualizações de progresso e conclusão
 void execute_mission(AssignMissionMsg *assign)
 {
     printf("[Rover %d] A executar missão %u (duração: %us, update: %us)...\n",
            ROVER_ID, assign->mission_id, assign->duration_seconds, assign->update_interval_seconds);
 
+    // Calcula quantas atualizações de progresso serão enviadas
     int total_updates = assign->duration_seconds / assign->update_interval_seconds;
     if (total_updates == 0)
         total_updates = 1;
 
+    // Loop de execução com envio periódico do progresso
     for (int i = 0; i <= total_updates; i++)
     {
         uint8_t percent = (i * 100) / total_updates;
@@ -235,6 +253,7 @@ void execute_mission(AssignMissionMsg *assign)
         }
     }
 
+    // Envia mensagem de missão concluída
     if (!send_complete(assign->mission_id))
     {
         printf("[Rover %d] ERRO: Falha ao enviar conclusão da missão %u\n",
@@ -247,6 +266,7 @@ void execute_mission(AssignMissionMsg *assign)
 
 // ======================== Inicialização ============================
 
+// Cria e configura o socket UDP do rover
 int init_rover(uint16_t port)
 {
     sock = socket(AF_INET, SOCK_DGRAM, 0);
@@ -261,12 +281,14 @@ int init_rover(uint16_t port)
     rover_addr.sin_port = htons(port);
     rover_addr.sin_addr.s_addr = INADDR_ANY;
 
+    // Associa o socket à porta local do rover
     if (bind(sock, (struct sockaddr *)&rover_addr, sizeof(rover_addr)) < 0)
     {
         perror("bind");
         return 0;
     }
 
+    // Define o endereço da nave-mãe
     nave_addr.sin_family = AF_INET;
     nave_addr.sin_port = htons(5000);
     inet_pton(AF_INET, "127.0.0.1", &nave_addr.sin_addr);
@@ -278,6 +300,7 @@ int init_rover(uint16_t port)
 
 int main(int argc, char *argv[])
 {
+    // Valida argumentos
     if (argc < 4)
     {
         printf("Uso: %s <ROVER_ID> <PORTA> <CAP1> [CAP2] ... [CAP%d]\n", argv[0], MAX_CAPS);
@@ -290,12 +313,14 @@ int main(int argc, char *argv[])
     ROVER_PORT = atoi(argv[2]);
     int num_caps = argc - 3;
 
+    // Verifica número máximo de capacidades
     if (num_caps > MAX_CAPS)
     {
         printf("Erro: máximo de %d capacidades permitidas\n", MAX_CAPS);
         return 1;
     }
 
+    // Armazena as capacidades indicadas na linha de comando
     uint8_t caps[MAX_CAPS];
     memset(caps, 0xFF, sizeof(caps));
 
@@ -309,7 +334,7 @@ int main(int argc, char *argv[])
             return 1;
         }
 
-        // Verificar duplicados
+        // Evita capacidades duplicadas
         int duplicate = 0;
         for (int j = 0; j < unique_count; j++)
             if (c == caps[j])
@@ -321,6 +346,7 @@ int main(int argc, char *argv[])
 
     num_caps = unique_count;
 
+    // Inicializa socket e ligação com a nave
     if (!init_rover(ROVER_PORT))
         return 1;
 
@@ -329,7 +355,7 @@ int main(int argc, char *argv[])
         printf("%d ", caps[i]);
     printf("\n");
 
-    // Primeiro pedido de missão com retransmissão automática
+    // Envia primeiro pedido de missão
     if (!send_request_mission(caps, num_caps))
     {
         printf("[Rover %d] ERRO: Não foi possível registar com a nave\n", ROVER_ID);
@@ -338,27 +364,27 @@ int main(int argc, char *argv[])
 
     printf("[Rover %d] Registo bem-sucedido! A aguardar missão...\n", ROVER_ID);
 
-    // Loop principal: aguardar atribuição de missões
+    // Loop principal: fica à escuta de missões atribuídas
     while (1)
     {
         Message recv_msg;
         struct sockaddr_in sender_addr;
         socklen_t sender_len = sizeof(sender_addr);
 
+        // Recebe mensagens UDP
         ssize_t n = recvfrom(sock, &recv_msg, sizeof(Message), 0,
                              (struct sockaddr *)&sender_addr, &sender_len);
 
         if (n <= 0)
             continue;
 
-        // Validação do tamanho
+        // Verifica tamanho e origem
         if (n != sizeof(Message))
         {
             printf("[Rover %d] Mensagem inválida (tamanho %zd)\n", ROVER_ID, n);
             continue;
         }
 
-        // Validar origem
         if (sender_addr.sin_addr.s_addr != nave_addr.sin_addr.s_addr ||
             sender_addr.sin_port != nave_addr.sin_port)
         {
@@ -366,14 +392,19 @@ int main(int argc, char *argv[])
             continue;
         }
 
+        // Caso receba uma nova missão
         if (recv_msg.type == MSG_ASSIGN_MISSION)
         {
             printf("[Rover %d] Missão %u atribuída!\n",
                    ROVER_ID, recv_msg.data.assign.mission_id);
 
+            // Confirma receção da missão
             send_ack(recv_msg.data.assign.mission_id);
+
+            // Executa a missão e envia progresso
             execute_mission(&recv_msg.data.assign);
 
+            // Pede nova missão após concluir
             printf("[Rover %d] A aguardar nova missão...\n", ROVER_ID);
             if (!send_request_mission(caps, num_caps))
             {
