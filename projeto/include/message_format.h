@@ -57,7 +57,7 @@ typedef struct {
 
 // REQUEST_MISSION
 typedef struct {
-    uint32_t seq;                           // número de sequência
+    // uint32_t seq;                           // número de sequência
     uint8_t rover_id;
     uint8_t status;                         // RoverStatus
     uint8_t capability_count;               // nº de capacidades válidas
@@ -96,7 +96,7 @@ typedef struct {
 
 // ACK
 typedef struct {
-    uint32_t seq;
+    // uint32_t seq;
     uint32_t ref_id;  // mission_id ou seq relacionado
     uint8_t ref_type; // MessageType
     uint8_t rover_id;
@@ -104,7 +104,7 @@ typedef struct {
 
 // MISSION_PROGRESS
 typedef struct {
-    uint32_t seq;
+    // uint32_t seq;
     uint32_t mission_id;
     uint8_t rover_id;
     uint8_t progress_percent; // 0-100
@@ -113,7 +113,7 @@ typedef struct {
 
 // MISSION_COMPLETE
 typedef struct {
-    uint32_t seq;
+    // uint32_t seq;
     uint32_t mission_id;
     uint8_t rover_id;
     uint8_t result; // 0=SUCCESS,1=FAIL
