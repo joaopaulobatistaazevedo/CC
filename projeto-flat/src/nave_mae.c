@@ -38,11 +38,11 @@ RoverInfo rovers[MAX_ROVERS] = {0};
 int rover_count = 0;
 
 AssignMissionMsg missions[TOTAL_MISSIONS] = {
-    {.task = TASK_CAPTURE_IMAGES, .mission_id = 1, .duration_seconds = 30, .update_interval_seconds = 10, .location.target = {50, 30}, .priority = 1},
-    {.task = TASK_MAP_ZONE, .mission_id = 2, .duration_seconds = 40, .update_interval_seconds = 10, .location.area = {{100, 50}, {120, 70}}, .priority = 2},
-    {.task = TASK_COLLECT_SAMPLE, .mission_id = 3, .duration_seconds = 20, .update_interval_seconds = 10, .location.target = {75, 25}, .priority = 3},
-    {.task = TASK_MAP_ZONE, .mission_id = 4, .duration_seconds = 30, .update_interval_seconds = 5, .location.area = {{130, 60}, {160, 90}}, .priority = 0},
-    {.task = TASK_CAPTURE_IMAGES, .mission_id = 5, .duration_seconds = 10, .update_interval_seconds = 3, .location.target = {95, 45}, .priority = 1}};
+    {.task = TASK_CAPTURE_IMAGES, .mission_id = 1, .duration_seconds = 30, .update_interval_seconds = 10, .location.target = {50, 30}, .param_count = 2, .params.capture = {.photo_count = 5, .resolution = 1080}, .priority = 1},
+    {.task = TASK_MAP_ZONE, .mission_id = 2, .duration_seconds = 40, .update_interval_seconds = 10, .location.area = {{100, 50}, {120, 70}}, .param_count = 0, .priority = 2},
+    {.task = TASK_COLLECT_SAMPLE, .mission_id = 3, .duration_seconds = 20, .update_interval_seconds = 10, .location.target = {75, 25}, .param_count = 2, .params.sample = {.sample_count = 3, .depth_cm = 10.0}, .priority = 3},
+    {.task = TASK_MAP_ZONE, .mission_id = 4, .duration_seconds = 30, .update_interval_seconds = 5, .location.area = {{130, 60}, {160, 90}}, .param_count = 0, .priority = 0},
+    {.task = TASK_CAPTURE_IMAGES, .mission_id = 5, .duration_seconds = 10, .update_interval_seconds = 3, .location.target = {95, 45}, .param_count = 2, .params.capture = {.photo_count = 3, .resolution = 720}, .priority = 1}};
 
 int missions_assigned[TOTAL_MISSIONS] = {0};
 

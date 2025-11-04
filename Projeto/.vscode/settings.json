@@ -1,0 +1,30 @@
+{
+  "files.associations": {
+    "*.md": "c",
+    "stdio.h": "c",
+    "mothership_rover_mgmt.h": "c",
+    "mothership_mission_mgmt.h": "c",
+    "mothership_transport.h": "c",
+    "bit": "cpp",
+    "compare": "cpp",
+    "concepts": "cpp",
+    "type_traits": "cpp",
+    "cmath": "cpp",
+    "limits": "cpp",
+    "new": "cpp",
+    "mothership.h": "c",
+    "mothership_handlers.h": "c",
+    "mothership_protocol.h": "c",
+    "message_format.h": "c",
+    "in.h": "c",
+    "stdlib.h": "c",
+    "rover_transport.h": "c",
+    "rover_core.h": "c",
+    "rover_handlers.h": "c",
+    "rover_protocol.h": "c",
+    "inet.h": "c",
+    "strings.h": "c",
+    "string.h": "c",
+    "rover.h": "c"
+  }
+}
