@@ -79,7 +79,6 @@ void mothership_run(MothershipContext *ctx)
         Message recv_msg;
         struct sockaddr_in rover_addr;
 
-        // Receber mensagens (sem timeout - bloqueante)
         int received = protocol_receive(ctx->protocol, &recv_msg, &rover_addr, -1);
 
         if (!received)
@@ -104,7 +103,7 @@ void mothership_run(MothershipContext *ctx)
                     .protocol = ctx->protocol,
                     .rover_mgr = ctx->rover_mgr,
                     .mission_mgr = ctx->mission_mgr};
-                    
+
                 ctx->handlers[i].handler(&hctx, &recv_msg, &rover_addr);
                 handled = 1;
                 break;

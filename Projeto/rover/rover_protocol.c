@@ -21,6 +21,7 @@ ProtocolContext *protocol_create(Transport *transport, uint8_t rover_id,
     return ctx;
 }
 
+
 void protocol_destroy(ProtocolContext *ctx)
 {
     free(ctx);

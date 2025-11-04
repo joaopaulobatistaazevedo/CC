@@ -4,18 +4,7 @@
 #include <string.h>
 #include <time.h>
 
-ProtocolContext *protocol_create(Transport *transport, int ack_timeout, int max_retries)
-{
-    ProtocolContext *ctx = (ProtocolContext *)malloc(sizeof(ProtocolContext));
-    if (!ctx)
-        return NULL;
 
-    ctx->transport = transport;
-    ctx->ack_timeout = ack_timeout;
-    ctx->max_retries = max_retries;
-
-    return ctx;
-}
 
 ProtocolContext *protocol_create_udp(uint16_t port, int ack_timeout, int max_retries)
 {
