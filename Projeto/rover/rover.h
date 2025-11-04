@@ -1,9 +1,9 @@
 #ifndef ROVER_CORE_H
 #define ROVER_CORE_H
 
-#include "message_format.h"
-#include "rover_transport.h"
-#include "rover_protocol.h"
+
+// #include "rover_transport.h"
+// #include "rover_protocol.h"
 #include "rover_handlers.h"
 #include <stdint.h>
 

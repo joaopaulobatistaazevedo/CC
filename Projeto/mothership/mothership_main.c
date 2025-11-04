@@ -16,7 +16,6 @@ int main(void)
 
     // Registar handlers de mensagens
     mothership_register_handler(ctx, MSG_REQUEST_MISSION, handle_request_mission);
-    mothership_register_handler(ctx, MSG_ACK, handle_ack);
     mothership_register_handler(ctx, MSG_MISSION_PROGRESS, handle_progress);
     mothership_register_handler(ctx, MSG_MISSION_COMPLETE, handle_complete);
 

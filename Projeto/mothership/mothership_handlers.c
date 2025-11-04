@@ -24,17 +24,7 @@ void handle_request_mission(MothershipHandlerContext *hctx, Message *msg, struct
 }
 
 
-void handle_ack(MothershipHandlerContext *hctx, Message *msg, 
-               struct sockaddr_in *sender)
-{
-    (void)hctx;
-    (void)sender;
-    
-    // ACKs são tratados internamente pelo reliable_send
-    printf("[Nave-Mãe] ACK recebido do Rover %u (ref_type %d, ref_id %u)\n",
-           msg->data.ack.rover_id, msg->data.ack.ref_type,
-           msg->data.ack.ref_id);
-}
+
 
 void handle_progress(MothershipHandlerContext *hctx, Message *msg, 
                     struct sockaddr_in *sender)

@@ -18,7 +18,6 @@ typedef void (*MessageHandler)(MothershipHandlerContext *ctx, Message *msg, stru
 
 // declarações dos handlers concretos
 void handle_request_mission(MothershipHandlerContext *ctx, Message *msg, struct sockaddr_in *sender);
-void handle_ack(MothershipHandlerContext *ctx, Message *msg, struct sockaddr_in *sender);
 void handle_progress(MothershipHandlerContext *ctx, Message *msg, struct sockaddr_in *sender);
 void handle_complete(MothershipHandlerContext *ctx, Message *msg, struct sockaddr_in *sender);
 

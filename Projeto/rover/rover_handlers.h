@@ -2,7 +2,7 @@
 #define ROVER_HANDLERS_H
 
 #include "rover_protocol.h"
-#include "message_format.h"
+// #include "message_format.h"
 
 // Estrutura mínima passada aos handlers
 typedef struct RoverHandlerContext
@@ -18,6 +18,5 @@ typedef void (*MessageHandler)(RoverHandlerContext *ctx, Message *msg);
 
 // Prototypes dos handlers
 void handle_assign_mission(RoverHandlerContext *hctx, Message *msg);
-void handle_ack(RoverHandlerContext *hctx, Message *msg);
 
 #endif
