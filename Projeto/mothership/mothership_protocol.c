@@ -4,17 +4,31 @@
 #include <string.h>
 #include <time.h>
 
-ProtocolContext *protocol_create(Transport *transport, int ack_timeout, int max_retries)
+// Configuração de ACK esperado
+struct AckConfig
 {
-    ProtocolContext *ctx = (ProtocolContext *)malloc(sizeof(ProtocolContext));
-    if (!ctx)
-        return NULL;
+    uint8_t expected_ref_type;
+    uint32_t expected_ref_id;
+    int check_ref_id;
+};
 
-    ctx->transport = transport;
-    ctx->ack_timeout = ack_timeout;
-    ctx->max_retries = max_retries;
+// Contexto do protocolo
+struct ProtocolContext
+{
+    Transport *transport;
+    int ack_timeout;
+    int max_retries;
+};
 
-    return ctx;
+struct AckConfig protocol_create_ack(MessageType expected_type,
+                                     uint32_t expected_id,
+                                     int check_ref_id)
+{
+    struct AckConfig cfg;
+    cfg.expected_ref_type = expected_type;
+    cfg.expected_ref_id = expected_id;
+    cfg.check_ref_id = check_ref_id;
+    return cfg;
 }
 
 ProtocolContext *protocol_create_udp(uint16_t port, int ack_timeout, int max_retries)
@@ -65,23 +79,23 @@ void protocol_send_ack_for_message(ProtocolContext *ctx, Message *msg,
                                    struct sockaddr_in *sender_addr)
 {
     Message ack_msg = {0};
-    ack_msg.type = MSG_ACK;
-    ack_msg.data.ack.ref_type = msg->type;
+    ack_msg.header.type = MSG_ACK;
+    ack_msg.payload.ack.ref_type = msg->header.type;
 
     // Extrair rover_id e ref_id baseado no tipo de mensagem
-    switch (msg->type)
+    switch (msg->header.type)
     {
     case MSG_REQUEST_MISSION:
-        ack_msg.data.ack.rover_id = msg->data.request.rover_id;
-        ack_msg.data.ack.ref_id = 0;
+        ack_msg.payload.ack.rover_id = msg->payload.request.rover_id;
+        ack_msg.payload.ack.ref_id = 0;
         break;
     case MSG_MISSION_PROGRESS:
-        ack_msg.data.ack.rover_id = msg->data.progress.rover_id;
-        ack_msg.data.ack.ref_id = msg->data.progress.mission_id;
+        ack_msg.payload.ack.rover_id = msg->payload.progress.rover_id;
+        ack_msg.payload.ack.ref_id = msg->header.mission_id;
         break;
     case MSG_MISSION_COMPLETE:
-        ack_msg.data.ack.rover_id = msg->data.complete.rover_id;
-        ack_msg.data.ack.ref_id = msg->data.complete.mission_id;
+        ack_msg.payload.ack.rover_id = msg->payload.complete.rover_id;
+        ack_msg.payload.ack.ref_id = msg->header.mission_id;
         break;
     case MSG_ACK:
         // ACKs não precisam de ACK
@@ -92,22 +106,27 @@ void protocol_send_ack_for_message(ProtocolContext *ctx, Message *msg,
 
     ctx->transport->ops.send(ctx->transport, &ack_msg, sender_addr);
     printf("[Nave-Mãe] ACK enviado para Rover %u (tipo %d, ref_id %u)\n",
-           ack_msg.data.ack.rover_id, ack_msg.data.ack.ref_type, ack_msg.data.ack.ref_id);
+           ack_msg.payload.ack.rover_id, ack_msg.payload.ack.ref_type, ack_msg.payload.ack.ref_id);
 }
 
 int protocol_reliable_send(ProtocolContext *ctx, Message *msg,
-                           struct sockaddr_in *dest_addr, AckConfig *ack_config)
+                           struct sockaddr_in *dest_addr)
 {
     int retries = 0;
     time_t last_send_time = 0;
     int ack_received = 0;
+
+    struct AckConfig ack_cfg;
+    ack_cfg.expected_ref_type = MSG_ASSIGN_MISSION;           // ou o tipo correto da mensagem
+    ack_cfg.expected_ref_id = msg->header.mission_id; // se tiver ID
+    ack_cfg.check_ref_id = 1;
 
     // Primeiro envio
     ctx->transport->ops.send(ctx->transport, msg, dest_addr);
     last_send_time = time(NULL);
     retries++;
 
-    printf("[Nave-Mãe] Mensagem enviada (tipo %d), aguardando ACK...\n", msg->type);
+    printf("[Nave-Mãe] Mensagem enviada (tipo %d), aguardando ACK...\n", msg->header.type);
 
     // Loop de espera e retransmissão
     while (!ack_received && retries <= ctx->max_retries)
@@ -149,14 +168,14 @@ int protocol_reliable_send(ProtocolContext *ctx, Message *msg,
                 continue;
             }
 
-            if (recv_msg.type == MSG_ACK)
+            if (recv_msg.header.type == MSG_ACK)
             {
-                int is_our_ack = (recv_msg.data.ack.ref_type == ack_config->expected_ref_type);
+                int is_our_ack = (recv_msg.payload.ack.ref_type == ack_cfg.expected_ref_type);
 
-                if (ack_config->check_ref_id)
+                if (ack_cfg.check_ref_id)
                 {
                     is_our_ack = is_our_ack &&
-                                 (recv_msg.data.ack.ref_id == ack_config->expected_ref_id);
+                                 (recv_msg.payload.ack.ref_id == ack_cfg.expected_ref_id);
                 }
 
                 if (is_our_ack)

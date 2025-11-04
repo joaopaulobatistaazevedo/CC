@@ -9,28 +9,7 @@
 typedef struct MothershipContext MothershipContext;
 
 // Entry na tabela de handlers
-typedef struct
-{
-    uint8_t msg_type;
-    MessageHandler handler;
-} MessageHandlerEntry;
-
-// Contexto principal da nave-mãe
-struct MothershipContext
-{
-    uint16_t port;
-
-    ProtocolContext *protocol;
-    RoverManager *rover_mgr; // posteriormente atualizar devido a telemetria
-    MissionManager *mission_mgr;
-
-    // Tabela de handlers
-    MessageHandlerEntry handlers[MAX_HANDLERS];
-    int handler_count;
-
-    // Estado
-    int running;
-};
+typedef struct MessageHandlerEntry MessageHandlerEntry;
 
 // Funções principais
 MothershipContext *mothership_create(uint16_t port, int ack_timeout, int max_retries);

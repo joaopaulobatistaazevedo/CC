@@ -3,6 +3,28 @@
 #include <stdlib.h>
 #include <string.h>
 
+struct MessageHandlerEntry
+{
+    uint8_t msg_type;
+    MessageHandler handler;
+};
+
+struct MothershipContext
+{
+    uint16_t port;
+
+    ProtocolContext *protocol;
+    RoverManager *rover_mgr; // posteriormente atualizar devido a telemetria
+    MissionManager *mission_mgr;
+
+    // Tabela de handlers
+    MessageHandlerEntry handlers[MAX_HANDLERS];
+    int handler_count;
+
+    // Estado
+    int running;
+};
+
 MothershipContext *mothership_create(uint16_t port, int ack_timeout, int max_retries)
 {
     MothershipContext *ctx = (MothershipContext *)malloc(sizeof(MothershipContext));
@@ -79,7 +101,6 @@ void mothership_run(MothershipContext *ctx)
         Message recv_msg;
         struct sockaddr_in rover_addr;
 
-        // Receber mensagens (sem timeout - bloqueante)
         int received = protocol_receive(ctx->protocol, &recv_msg, &rover_addr, -1);
 
         if (!received)
@@ -100,12 +121,11 @@ void mothership_run(MothershipContext *ctx)
             if (ctx->handlers[i].msg_type == recv_msg.type)
             {
 
-                MothershipHandlerContext hctx = {
-                    .protocol = ctx->protocol,
-                    .rover_mgr = ctx->rover_mgr,
-                    .mission_mgr = ctx->mission_mgr};
-                    
-                ctx->handlers[i].handler(&hctx, &recv_msg, &rover_addr);
+                MothershipHandlerContext *hctx = mothership_handler_context_create(
+                    ctx->protocol, ctx->rover_mgr, ctx->mission_mgr);
+
+                ctx->handlers[i].handler(hctx, &recv_msg, &rover_addr);
+
                 handled = 1;
                 break;
             }

@@ -64,7 +64,6 @@ typedef struct
 // REQUEST_MISSION
 typedef struct
 {
-    // uint32_t seq;                           // número de sequência
     uint8_t rover_id;
     uint8_t status;                       // RoverStatus
     uint8_t capability_count;             // nº de capacidades válidas
@@ -87,16 +86,18 @@ typedef struct
 typedef struct
 {
     uint8_t task; // MissionTask
-    uint32_t mission_id;
+    // uint32_t mission_id;
+
+    uint16_t duration_seconds;
+    uint16_t update_interval_seconds;
+
+    uint8_t param_count; // nº de parâmetros específicos válidos
+
     union
     {
         AreaRect area;  // usado em MAP_ZONE
         Coord2D target; // usado em CAPTURE ou SAMPLE
     } location;
-    uint16_t duration_seconds;
-    uint16_t update_interval_seconds;
-
-    uint8_t param_count; // nº de parâmetros específicos válidos
     union
     {
         CaptureParams capture;
@@ -119,7 +120,7 @@ typedef struct
 typedef struct
 {
     // uint32_t seq;
-    uint32_t mission_id;
+    // uint32_t mission_id;
     uint8_t rover_id;
     uint8_t progress_percent; // 0-100
     uint8_t status;           // estado da missão
@@ -129,7 +130,7 @@ typedef struct
 typedef struct
 {
     // uint32_t seq;
-    uint32_t mission_id;
+    // uint32_t mission_id;
     uint8_t rover_id;
     uint8_t result; // 0=SUCCESS,1=FAIL
     char summary[MAX_PAYLOAD];
@@ -138,8 +139,6 @@ typedef struct
 // TELEMETRY
 typedef struct
 {
-    uint8_t rover_id;
-    uint32_t mission_id;
     Coord2D position;
     // float temperature;
     // float radiation;
@@ -154,7 +153,7 @@ typedef struct
 // ===== Mensagem unificada =====
 typedef struct
 {
-    uint8_t type; // MessageType
+    MsgHeader header;
     union
     {
         RequestMissionMsg request;
@@ -163,8 +162,15 @@ typedef struct
         MissionCompleteMsg complete;
         AckMsg ack;
         TelemetryMsg telemetry;
-    } data;
+    } payload;
 } Message;
+
+typedef struct
+{
+    uint8_t type;        // MessageType
+    uint8_t rover_id;    // ID do rover
+    uint32_t mission_id; // ID da missão
+} MsgHeader;
 
 // ===== Requisitos de missão =====
 typedef struct
