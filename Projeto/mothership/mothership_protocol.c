@@ -79,11 +79,11 @@ void protocol_send_ack_for_message(ProtocolContext *ctx, Message *msg,
                                    struct sockaddr_in *sender_addr)
 {
     Message ack_msg = {0};
-    ack_msg.header.type = MSG_ACK;
-    ack_msg.payload.ack.ref_type = msg->header.type;
+    ack_msg.type = MSG_ACK;
+    ack_msg.payload.ack.ref_type = msg->type;
 
     // Extrair rover_id e ref_id baseado no tipo de mensagem
-    switch (msg->header.type)
+    switch (msg->type)
     {
     case MSG_REQUEST_MISSION:
         ack_msg.payload.ack.rover_id = msg->payload.request.rover_id;
@@ -91,11 +91,11 @@ void protocol_send_ack_for_message(ProtocolContext *ctx, Message *msg,
         break;
     case MSG_MISSION_PROGRESS:
         ack_msg.payload.ack.rover_id = msg->payload.progress.rover_id;
-        ack_msg.payload.ack.ref_id = msg->header.mission_id;
+        ack_msg.payload.ack.ref_id = msg->mission_id;
         break;
     case MSG_MISSION_COMPLETE:
         ack_msg.payload.ack.rover_id = msg->payload.complete.rover_id;
-        ack_msg.payload.ack.ref_id = msg->header.mission_id;
+        ack_msg.payload.ack.ref_id = msg->mission_id;
         break;
     case MSG_ACK:
         // ACKs não precisam de ACK
@@ -118,7 +118,7 @@ int protocol_reliable_send(ProtocolContext *ctx, Message *msg,
 
     struct AckConfig ack_cfg;
     ack_cfg.expected_ref_type = MSG_ASSIGN_MISSION;           // ou o tipo correto da mensagem
-    ack_cfg.expected_ref_id = msg->header.mission_id; // se tiver ID
+    ack_cfg.expected_ref_id = msg->mission_id; // se tiver ID
     ack_cfg.check_ref_id = 1;
 
     // Primeiro envio
@@ -126,7 +126,7 @@ int protocol_reliable_send(ProtocolContext *ctx, Message *msg,
     last_send_time = time(NULL);
     retries++;
 
-    printf("[Nave-Mãe] Mensagem enviada (tipo %d), aguardando ACK...\n", msg->header.type);
+    printf("[Nave-Mãe] Mensagem enviada (tipo %d), aguardando ACK...\n", msg->type);
 
     // Loop de espera e retransmissão
     while (!ack_received && retries <= ctx->max_retries)
@@ -168,7 +168,7 @@ int protocol_reliable_send(ProtocolContext *ctx, Message *msg,
                 continue;
             }
 
-            if (recv_msg.header.type == MSG_ACK)
+            if (recv_msg.type == MSG_ACK)
             {
                 int is_our_ack = (recv_msg.payload.ack.ref_type == ack_cfg.expected_ref_type);
 

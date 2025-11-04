@@ -83,12 +83,12 @@ int protocol_reliable_send(ProtocolContext *ctx, Message *msg, AckConfig *ack_co
 
             if (recv_msg.type == MSG_ACK)
             {
-                int is_our_ack = (recv_msg.data.ack.ref_type == ack_config->expected_ref_type);
+                int is_our_ack = (recv_msg.payload.ack.ref_type == ack_config->expected_ref_type);
 
                 if (ack_config->check_ref_id)
                 {
                     is_our_ack = is_our_ack &&
-                                 (recv_msg.data.ack.ref_id == ack_config->expected_ref_id);
+                                 (recv_msg.payload.ack.ref_id == ack_config->expected_ref_id);
                 }
 
                 if (is_our_ack)
@@ -107,10 +107,10 @@ int protocol_send_request_mission(ProtocolContext *ctx, uint8_t *caps, int cap_c
 {
     Message msg = {0};
     msg.type = MSG_REQUEST_MISSION;
-    msg.data.request.rover_id = ctx->rover_id;
-    msg.data.request.status = STATUS_READY;
-    msg.data.request.capability_count = cap_count;
-    memcpy(msg.data.request.capabilities, caps, cap_count);
+    msg.payload.request.rover_id = ctx->rover_id;
+    msg.payload.request.status = STATUS_READY;
+    msg.payload.request.capability_count = cap_count;
+    memcpy(msg.payload.request.capabilities, caps, cap_count);
 
     AckConfig ack_cfg = {
         .expected_ref_type = MSG_REQUEST_MISSION,
@@ -123,9 +123,9 @@ void protocol_send_ack(ProtocolContext *ctx, uint32_t mission_id)
 {
     Message msg = {0};
     msg.type = MSG_ACK;
-    msg.data.ack.rover_id = ctx->rover_id;
-    msg.data.ack.ref_type = MSG_ASSIGN_MISSION;
-    msg.data.ack.ref_id = mission_id;
+    msg.payload.ack.rover_id = ctx->rover_id;
+    msg.payload.ack.ref_type = MSG_ASSIGN_MISSION;
+    msg.payload.ack.ref_id = mission_id;
 
     ctx->transport->ops.send(ctx->transport, &msg);
     printf("[Rover %d] ACK enviado para missão %u\n", ctx->rover_id, mission_id);
@@ -135,10 +135,10 @@ int protocol_send_progress(ProtocolContext *ctx, uint32_t mission_id, uint8_t pe
 {
     Message msg = {0};
     msg.type = MSG_MISSION_PROGRESS;
-    msg.data.progress.rover_id = ctx->rover_id;
-    msg.data.progress.mission_id = mission_id;
-    msg.data.progress.progress_percent = percent;
-    msg.data.progress.status = STATUS_BUSY;
+    msg.payload.progress.rover_id = ctx->rover_id;
+    msg.mission_id = mission_id;
+    msg.payload.progress.progress_percent = percent;
+    msg.payload.progress.status = STATUS_BUSY;
 
     AckConfig ack_cfg = {
         .expected_ref_type = MSG_MISSION_PROGRESS,
@@ -152,10 +152,10 @@ int protocol_send_complete(ProtocolContext *ctx, uint32_t mission_id)
 {
     Message msg = {0};
     msg.type = MSG_MISSION_COMPLETE;
-    msg.data.complete.rover_id = ctx->rover_id;
-    msg.data.complete.mission_id = mission_id;
-    msg.data.complete.result = 0;
-    strcpy(msg.data.complete.summary, "Missão concluída com sucesso!");
+    msg.payload.complete.rover_id = ctx->rover_id;
+    msg.mission_id = mission_id;
+    msg.payload.complete.result = 0;
+    strcpy(msg.payload.complete.summary, "Missão concluída com sucesso!");
 
     AckConfig ack_cfg = {
         .expected_ref_type = MSG_MISSION_COMPLETE,

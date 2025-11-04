@@ -53,7 +53,7 @@ void handle_progress(MothershipHandlerContext *hctx, Message *msg,
     (void)sender;
 
     printf("[Nave-Mãe] Rover %u progresso missão %u: %u%%\n",
-           msg->payload.progress.rover_id, msg->header.mission_id,
+           msg->payload.progress.rover_id, msg->mission_id,
            msg->payload.progress.progress_percent);
 }
 
@@ -63,7 +63,7 @@ void handle_complete(MothershipHandlerContext *hctx, Message *msg,
     (void)sender;
 
     printf("[Nave-Mãe] Rover %u completou missão %u: %s\n",
-           msg->payload.complete.rover_id, msg->header.mission_id,
+           msg->payload.complete.rover_id, msg->mission_id,
            msg->payload.complete.summary);
 
     RoverInfo *r = rover_manager_find_rover(hctx->rover_mgr,

@@ -153,7 +153,9 @@ typedef struct
 // ===== Mensagem unificada =====
 typedef struct
 {
-    MsgHeader header;
+    uint8_t type;        // MessageType
+    uint8_t rover_id;    // ID do rover
+    uint32_t mission_id; // ID da missão
     union
     {
         RequestMissionMsg request;
@@ -165,12 +167,7 @@ typedef struct
     } payload;
 } Message;
 
-typedef struct
-{
-    uint8_t type;        // MessageType
-    uint8_t rover_id;    // ID do rover
-    uint32_t mission_id; // ID da missão
-} MsgHeader;
+
 
 // ===== Requisitos de missão =====
 typedef struct

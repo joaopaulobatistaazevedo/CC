@@ -94,8 +94,8 @@ int mission_manager_assign_mission_to_rover(MissionManager *mgr,
         }
 
         Message msg = {0};
-        msg.header.type = MSG_ASSIGN_MISSION;
-        msg.header.mission_id = mgr->next_mission_id++;
+        msg.type = MSG_ASSIGN_MISSION;
+        msg.mission_id = mgr->next_mission_id++;
         msg.payload.assign = *m;
 
         struct sockaddr_in addr = rover_get_address(rover);
@@ -104,7 +104,7 @@ int mission_manager_assign_mission_to_rover(MissionManager *mgr,
         if (protocol_reliable_send(protocol, &msg, &addr))
         {
             printf("[Nave-Mãe] Missão %u atribuída ao Rover %u (task %u, prioridade %u)\n",
-                   msg.header.mission_id, rover_id, m->task, m->priority);
+                   msg.mission_id, rover_id, m->task, m->priority);
             mgr->missions_assigned[i] = 1;
             rover_set_waiting(rover, 0);
             return 1;
@@ -112,7 +112,7 @@ int mission_manager_assign_mission_to_rover(MissionManager *mgr,
         else
         {
             printf("[Nave-Mãe] ERRO: Falha ao atribuir missão %u ao Rover %u\n",
-                   msg.header.mission_id, rover_id);
+                   msg.mission_id, rover_id);
             return 0;
         }
     }
