@@ -6,15 +6,12 @@
 #include <stdint.h>
 
 // mini-contexto que os handlers vão receber
-typedef struct
-{
-    RoverManager *rover_mgr;
-    MissionManager *mission_mgr;
-    ProtocolContext *protocol;
-} MothershipHandlerContext;
+typedef struct MothershipHandlerContext MothershipHandlerContext;
 
 // assinatura dos handlers
 typedef void (*MessageHandler)(MothershipHandlerContext *ctx, Message *msg, struct sockaddr_in *sender);
+
+MothershipHandlerContext mothership_handler_context_create(ProtocolContext *protocol, RoverManager *rover_mgr, MissionManager *mission_mgr);
 
 // declarações dos handlers concretos
 void handle_request_mission(MothershipHandlerContext *ctx, Message *msg, struct sockaddr_in *sender);

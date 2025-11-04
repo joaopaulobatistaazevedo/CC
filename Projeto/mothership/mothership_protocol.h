@@ -6,23 +6,17 @@
 #include <stdint.h>
 
 // Configuração de ACK esperado
-typedef struct
-{
-    uint8_t expected_ref_type;
-    uint32_t expected_ref_id;
-    int check_ref_id;
-} AckConfig;
+typedef struct AckConfig AckConfig;
 
 // Contexto do protocolo
-typedef struct
-{
-    Transport *transport;
-    int ack_timeout;
-    int max_retries;
-} ProtocolContext;
+typedef struct ProtocolContext ProtocolContext;
 
 // Funções de protocolo
 ProtocolContext *protocol_create(Transport *transport, int ack_timeout, int max_retries);
+
+AckConfig protocol_create_ack(MessageType expected_type,
+                              uint32_t expected_id,
+                              int check_ref_id);
 
 ProtocolContext *protocol_create_udp(uint16_t port, int ack_timeout, int max_retries);
 
@@ -34,6 +28,6 @@ void protocol_send_ack_for_message(ProtocolContext *ctx, Message *msg,
                                    struct sockaddr_in *sender_addr);
 
 int protocol_reliable_send(ProtocolContext *ctx, Message *msg,
-                           struct sockaddr_in *dest_addr, AckConfig *ack_config);
+                           struct sockaddr_in *dest_addr);
 
 #endif // MOTHERSHIP_PROTOCOL_H

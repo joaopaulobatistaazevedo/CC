@@ -9,7 +9,8 @@ int main(void)
 {
     // Criar contexto da nave-mãe
     MothershipContext *ctx = mothership_create(NAVE_PORT, ACK_TIMEOUT, MAX_RETRIES);
-    if (!ctx) {
+    if (!ctx)
+    {
         printf("Erro: Falha ao criar nave-mãe\n");
         return 1;
     }
