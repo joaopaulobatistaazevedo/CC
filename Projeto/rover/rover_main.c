@@ -66,7 +66,7 @@ int main(int argc, char *argv[])
 
     // Registar handlers de mensagens
     rover_register_handler(ctx, MSG_ASSIGN_MISSION, handle_assign_mission);
-    // rover_register_handler(ctx, MSG_ACK, handle_ack);
+    
 
     // Executar loop principal
     rover_run(ctx);
