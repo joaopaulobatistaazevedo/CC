@@ -24,8 +24,8 @@ void rover_manager_set_address(RoverManager *mgr, uint8_t rover_id, struct socka
 
 uint8_t rover_get_id(RoverInfo *rover);
 struct sockaddr_in rover_get_address(RoverInfo *rover);
-bool rover_is_waiting(RoverInfo *rover);
-void rover_set_waiting(RoverInfo *rover, bool waiting);
+int rover_is_waiting(RoverInfo *rover);
+void rover_set_waiting(RoverInfo *rover, int waiting);
 
 RoverInfo *rover_manager_find_rover(RoverManager *mgr, uint8_t rover_id);
 

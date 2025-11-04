@@ -44,6 +44,14 @@ void rover_manager_set_waiting(RoverManager *mgr, uint8_t rover_id, int waiting)
     }
 }
 
+void rover_set_waiting(RoverInfo *rover, int waiting)
+{
+    if (rover)
+    {
+        rover->waiting = waiting;
+    }
+}
+
 void rover_manager_set_address(RoverManager *mgr, uint8_t rover_id, struct sockaddr_in addr)
 {
     RoverInfo *r = rover_manager_find_rover(mgr, rover_id);

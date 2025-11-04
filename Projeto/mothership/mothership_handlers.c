@@ -1,7 +1,8 @@
 #include "mothership_handlers.h"
+#include <stdlib.h>
 #include <stdio.h>
 
-struct MothershipHandlerContext
+struct mothershipHandlerContext
 {
     RoverManager *rover_mgr;
     MissionManager *mission_mgr;
@@ -9,15 +10,19 @@ struct MothershipHandlerContext
 };
 
 // Construtor do HandlerContext
-MothershipHandlerContext mothership_handler_context_create(ProtocolContext *protocol,
-                                                           RoverManager *rover_mgr,
-                                                           MissionManager *mission_mgr)
+MothershipHandlerContext *mothership_handler_context_create(ProtocolContext *protocol,
+                                                            RoverManager *rover_mgr,
+                                                            MissionManager *mission_mgr)
 {
-    MothershipHandlerContext hctx;
-    hctx.protocol = protocol;
-    hctx.rover_mgr = rover_mgr;
-    hctx.mission_mgr = mission_mgr;
-    return hctx;
+    MothershipHandlerContext *ctx = malloc(sizeof(MothershipHandlerContext));
+    if (!ctx)
+        return NULL;
+
+    ctx->protocol = protocol;
+    ctx->rover_mgr = rover_mgr;
+    ctx->mission_mgr = mission_mgr;
+
+    return ctx;
 }
 
 void handle_request_mission(MothershipHandlerContext *hctx, Message *msg, struct sockaddr_in *sender)
