@@ -21,7 +21,6 @@ ProtocolContext *protocol_create(Transport *transport, uint8_t rover_id,
     return ctx;
 }
 
-
 void protocol_destroy(ProtocolContext *ctx)
 {
     free(ctx);
@@ -155,7 +154,6 @@ int protocol_send_complete(ProtocolContext *ctx, uint32_t mission_id)
     msg.payload.complete.rover_id = ctx->rover_id;
     msg.mission_id = mission_id;
     msg.payload.complete.result = 0;
-    strcpy(msg.payload.complete.summary, "Missão concluída com sucesso!");
 
     AckConfig ack_cfg = {
         .expected_ref_type = MSG_MISSION_COMPLETE,

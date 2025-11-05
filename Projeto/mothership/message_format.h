@@ -53,7 +53,7 @@ typedef struct
 } Coord2D;
 
 // Área retangular
-typedef struct
+typedef struct AreaRect
 {
     Coord2D p1;
     Coord2D p2;
@@ -62,7 +62,7 @@ typedef struct
 // ===== Mensagens específicas =====
 
 // REQUEST_MISSION
-typedef struct
+typedef struct RequestMissionMsg
 {
     uint8_t rover_id;
     uint8_t status;                       // RoverStatus
@@ -70,20 +70,20 @@ typedef struct
     uint8_t capabilities[MAX_ROVER_CAPS]; // codigos de capacidade
 } RequestMissionMsg;
 
-typedef struct
+typedef struct CaptureParams
 {
     uint8_t photo_count;
     uint16_t resolution; // ex: 1080 = 1080p
 } CaptureParams;
 
-typedef struct
+typedef struct SampleParams
 {
     uint8_t sample_count;
     float depth_cm;
 } SampleParams;
 
 // ASSIGN_MISSION
-typedef struct
+typedef struct AssignMissionMsg
 {
     uint8_t task; // MissionTask
     // uint32_t mission_id;
@@ -166,8 +166,6 @@ typedef struct
         TelemetryMsg telemetry;
     } payload;
 } Message;
-
-
 
 // ===== Requisitos de missão =====
 typedef struct

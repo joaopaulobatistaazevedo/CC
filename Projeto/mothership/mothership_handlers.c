@@ -71,10 +71,10 @@ void handle_complete(MothershipHandlerContext *hctx, Message *msg,
            msg->payload.complete.rover_id, msg->mission_id,
            msg->payload.complete.summary);
 
-    RoverInfo *r = rover_manager_find_rover(hctx->rover_mgr,
+        RoverInfo *r = rover_manager_find_rover(hctx->rover_mgr,
                                             msg->payload.complete.rover_id);
     if (r)
     {
-        rover_manager_set_waiting(hctx->rover_mgr, r, 1);
+        rover_manager_set_waiting(hctx->rover_mgr, msg->payload.complete.rover_id, 1);
     }
 }

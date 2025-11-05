@@ -18,6 +18,7 @@ void rover_manager_destroy(RoverManager *mgr);
 
 // Define que o rover está à espera de nova missão
 void rover_manager_set_waiting(RoverManager *mgr, uint8_t rover_id, int waiting);
+void rover_set_waiting(RoverInfo *rover, int waiting);
 
 // Atualiza o endereço do rover
 void rover_manager_set_address(RoverManager *mgr, uint8_t rover_id, struct sockaddr_in addr);
@@ -25,7 +26,6 @@ void rover_manager_set_address(RoverManager *mgr, uint8_t rover_id, struct socka
 uint8_t rover_get_id(RoverInfo *rover);
 struct sockaddr_in rover_get_address(RoverInfo *rover);
 int rover_is_waiting(RoverInfo *rover);
-void rover_set_waiting(RoverInfo *rover, int waiting);
 
 RoverInfo *rover_manager_find_rover(RoverManager *mgr, uint8_t rover_id);
 
