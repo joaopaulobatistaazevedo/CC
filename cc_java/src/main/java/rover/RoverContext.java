@@ -1,4 +1,3 @@
-
 package rover;
 
 import java.io.IOException;
@@ -28,41 +27,28 @@ import transport.UdpTransport;
 public class RoverContext {
 
     private final int roverId;
-    @SuppressWarnings("unused")
-    private final int roverPort;
     public List<RoverCapability> capabilities;
-
-    private final int capabilityCount;
-
     private final ProtocolContext protocol;
     private final InetSocketAddress mothershipAddr;
-
     private final Map<MessageType, MessageHandler<? extends Payload>> handlers;
     private boolean running;
 
     public RoverContext(int roverId, int roverPort, List<RoverCapability> capabilitiesArray, int capCount,
             String mothershipIp, int mothershipPort) throws IOException {
         this.roverId = roverId;
-        this.roverPort = roverPort;
 
         this.capabilities = new ArrayList<>();
         for (int i = 0; i < capCount; i++) {
             this.capabilities.add(capabilitiesArray.get(i));
         }
 
-        this.capabilityCount = capCount;
-
         this.handlers = new HashMap<>();
         this.running = true;
 
-        // Criar e inicializar transport
         Transport transport = new UdpTransport();
         transport.init(roverPort);
 
-        // Criar protocolo (10s timeout, 5 retries)
         this.protocol = new ProtocolContext(transport, 10, 5);
-
-        // Configurar endereço da nave-mãe
         this.mothershipAddr = new InetSocketAddress(mothershipIp, mothershipPort);
     }
 
@@ -72,10 +58,6 @@ public class RoverContext {
 
     public List<RoverCapability> getCapabilities() {
         return capabilities;
-    }
-
-    public int getCapabilityCount() {
-        return capabilityCount;
     }
 
     public ProtocolContext getProtocol() {
@@ -97,22 +79,20 @@ public class RoverContext {
      * Envia pedido de missão
      */
     public boolean sendRequestMission() throws IOException {
-
         RequestMissionPayload payload = new RequestMissionPayload(
                 RoverStatus.STATUS_READY,
                 capabilities);
 
         Message<RequestMissionPayload> msg = new Message<>(
                 MessageType.MSG_REQUEST_MISSION,
-                // 0, // seq
-                roverId, // roverId
-                0, // seq (não aplicável)
+                roverId,
+                0, // REQUEST_MISSION sempre usa seq=0
                 payload);
 
         boolean success = protocol.reliableSend(msg, mothershipAddr, true);
 
         if (success) {
-            System.out.println("[Rover " + roverId + "] Pedido de missão enviado");
+            System.out.println("[Rover " + roverId + "] Pedido de missão enviado ✓");
         }
 
         return success;
@@ -128,14 +108,11 @@ public class RoverContext {
 
         Message<AckPayload> msg = new Message<>(
                 MessageType.MSG_ACK,
-                // 0,
                 roverId,
                 0,
                 payload);
 
-        // ACKs são enviados diretamente através do protocolo (sem esperar ACK de ACK)
         protocol.send(msg, mothershipAddr);
-
         System.out.println("[Rover " + roverId + "] ACK enviado para missão " + seq);
     }
 
@@ -150,7 +127,6 @@ public class RoverContext {
 
         Message<MissionProgressPayload> msg = new Message<>(
                 MessageType.MSG_MISSION_PROGRESS,
-                // 0,
                 roverId,
                 seq,
                 payload);
@@ -169,7 +145,6 @@ public class RoverContext {
 
         Message<MissionCompletePayload> msg = new Message<>(
                 MessageType.MSG_MISSION_COMPLETE,
-                // 0,
                 roverId,
                 seq,
                 payload);
@@ -181,38 +156,32 @@ public class RoverContext {
      * Loop principal do rover
      */
     public void run() throws IOException {
-        System.out.print("[Rover " + roverId + "] Capacidades registadas: ");
+        System.out.print("[Rover " + roverId + "] Capacidades: ");
         for (RoverCapability cap : capabilities) {
             System.out.print(cap.name() + " ");
         }
         System.out.println();
 
-        // Enviar primeiro pedido de missão
         if (!sendRequestMission()) {
-            System.out.println("[Rover " + roverId + "] ERRO: Não foi possível registar com a nave");
+            System.out.println("[Rover " + roverId + "] ERRO: Não foi possível registar");
             return;
         }
 
-        System.out.println("[Rover " + roverId + "] Registo bem-sucedido! A aguardar missão...");
+        System.out.println("[Rover " + roverId + "] Aguardando missões...\n");
 
-        // Loop principal
         while (running) {
-            ReceivedMessage received = protocol.receive(-1); // Bloqueante
+            ReceivedMessage received = protocol.receive(-1);
 
             if (received == null)
                 continue;
 
-            // Verificar origem
             if (!received.sender.equals(mothershipAddr)) {
-                System.out.println("[Rover " + roverId + "] Ignorando mensagem de endereço desconhecido");
                 continue;
             }
 
-            // Procurar handler apropriado
             MessageHandler<? extends Payload> handler = handlers.get(received.message.type);
             if (handler != null) {
                 try {
-                    // Cast seguro
                     @SuppressWarnings("unchecked")
                     MessageHandler<Payload> typedHandler = (MessageHandler<Payload>) handler;
 
@@ -221,13 +190,8 @@ public class RoverContext {
 
                     typedHandler.handle(this, typedMessage);
                 } catch (IOException e) {
-                    System.err.println("[Rover " + roverId + "] Erro ao processar mensagem: " +
-                            e.getMessage());
-                    // e.printStackTrace();
+                    System.err.println("[Rover " + roverId + "] Erro ao processar: " + e.getMessage());
                 }
-            } else {
-                System.out.println("[Rover " + roverId + "] Mensagem não tratada (tipo " +
-                        received.message.type + ")");
             }
         }
     }
@@ -241,9 +205,6 @@ public class RoverContext {
         System.out.println("[Rover " + roverId + "] Encerrado");
     }
 
-    /**
-     * Interface para handlers de mensagens
-     */
     public interface MessageHandler<T extends Payload> {
         void handle(RoverContext ctx, Message<T> msg) throws IOException;
     }

@@ -71,12 +71,7 @@ public class MothershipHandlers {
 
         @Override
         public void handle(MothershipContext ctx, Message<AckPayload> msg, InetSocketAddress sender) {
-            AckPayload ack = msg.payload;
-
-            System.out.println("[Nave-Mãe] ACK recebido do Rover " +
-                    msg.roverId +
-                    " (ref_type = " + ack.refType +
-                    ", ref_id = " + ack.refId + ")");
+            
         }
     }
 
@@ -84,14 +79,11 @@ public class MothershipHandlers {
      * Handler para progresso de missão
      */
     public static class ProgressHandler implements MessageHandler<MissionProgressPayload> {
-
         @Override
         public void handle(MothershipContext ctx, Message<MissionProgressPayload> msg, InetSocketAddress sender) {
             MissionProgressPayload progress = msg.payload;
-
-            System.out.println("[Nave-Mãe] Rover " + msg.roverId +
-                    " progresso missão " + msg.seq +
-                    ": " + progress.progressPercent + "%");
+            System.out.printf("[Nave-Mãe] Rover %d - Missão %d: %d%%%n",
+                    msg.roverId, msg.seq, progress.progressPercent);
         }
     }
 
@@ -99,15 +91,11 @@ public class MothershipHandlers {
      * Handler para conclusão de missão
      */
     public static class CompleteHandler implements MessageHandler<MissionCompletePayload> {
-
         @Override
         public void handle(MothershipContext ctx, Message<MissionCompletePayload> msg, InetSocketAddress sender) {
-
             MissionCompletePayload complete = msg.payload;
-
-            System.out.println("[Nave-Mãe] Rover " + (msg.roverId) +
-                    " completou missão " + msg.seq +
-                    ": " + complete.summary);
+            System.out.printf("[Nave-Mãe] Rover %d completou missão %d: %s%n",
+                    msg.roverId, msg.seq, complete.summary);
 
             RoverInfo rover = ctx.getRoverManager().findRover(msg.roverId);
             if (rover != null) {
