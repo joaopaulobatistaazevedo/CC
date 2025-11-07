@@ -4,12 +4,8 @@ import java.nio.ByteBuffer;
 
 import common.payloads.Payload;
 
-/**
- * Formato genérico das mensagens entre Rover e Nave-Mãe.
- */
 public class MessageFormat {
-
-    // =============================ENUMS================================
+    
     public enum MessageType {
         MSG_REQUEST_MISSION,
         MSG_ASSIGN_MISSION,
@@ -46,7 +42,7 @@ public class MessageFormat {
                 if (cap.code == code)
                     return cap;
             }
-            throw new IllegalArgumentException("Código de capability inválido: " + code);
+            throw new IllegalArgumentException("Código inválido: " + code);
         }
     }
 
@@ -57,7 +53,6 @@ public class MessageFormat {
         TASK_WEATHER_ANALYSIS
     }
 
-    // ==============================MENSAGEM===============================
     public static class Message<T extends Payload> {
         public MessageType type;
         public int roverId;
@@ -74,25 +69,14 @@ public class MessageFormat {
             this.payload = payload;
         }
 
-        /** Serializa a mensagem inteira (header + payload) */
         public byte[] serialize() {
             ByteBuffer buffer = ByteBuffer.allocate(1024);
             
-            // Header
-            buffer.put((byte) type.ordinal());  // 1 byte
-            buffer.putInt(roverId);             // 4 bytes
-            buffer.putInt(seq);                 // 4 bytes
-            
-            // Payload
-            int posBeforePayload = buffer.position();
+            buffer.put((byte) type.ordinal());
+            buffer.putInt(roverId);
+            buffer.putInt(seq);
             payload.serialize(buffer);
-            int payloadSize = buffer.position() - posBeforePayload;
             
-            // Debug
-            System.out.printf("[Message] Serializado: type=%s, roverId=%d, seq=%d, payloadSize=%d%n",
-                    type, roverId, seq, payloadSize);
-            
-            // Copiar dados
             byte[] data = new byte[buffer.position()];
             buffer.rewind();
             buffer.get(data);
@@ -100,27 +84,11 @@ public class MessageFormat {
             return data;
         }
 
-        /** 
-         * Desserializa mensagem (NOTA: type já foi lido pelo Transport!)
-         * Buffer deve estar posicionado DEPOIS do byte type
-         */
         public void deserialize(ByteBuffer buffer, T payloadInstance) {
-            int initialPosition = buffer.position();
-            
-            // Header (type NÃO é lido aqui - já foi consumido pelo Transport!)
-            this.roverId = buffer.getInt();    // 4 bytes
-            this.seq = buffer.getInt();        // 4 bytes
-            
-            int headerSize = buffer.position() - initialPosition;
-            int remainingForPayload = buffer.remaining();
-            
-            System.out.printf("[Message] Desserializando: type=%s, roverId=%d, seq=%d, headerSize=%d, remainingForPayload=%d%n",
-                    type, roverId, seq, headerSize, remainingForPayload);
-            
-            // Payload
+            this.roverId = buffer.getInt();
+            this.seq = buffer.getInt();
             this.payload = payloadInstance;
             this.payload.deserialize(buffer);
         }
     }
 }
-

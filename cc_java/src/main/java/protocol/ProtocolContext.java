@@ -1,13 +1,15 @@
 package protocol;
 
-import common.MessageFormat.*;
-import transport.Transport;
-import transport.Transport.ReceivedMessage;
-import common.payloads.AckPayload;
-import common.payloads.Payload;
-
 import java.io.IOException;
 import java.net.InetSocketAddress;
+
+import common.MessageFormat.*;
+import common.MessageFormat.Message;
+import common.MessageFormat.MessageType;
+import common.payloads.AckPayload;
+import common.payloads.Payload;
+import transport.Transport;
+import transport.Transport.ReceivedMessage;
 
 /**
  * Contexto do protocolo com envio confiável (ACKs e retransmissões)
@@ -17,11 +19,20 @@ public class ProtocolContext {
     private final Transport transport;
     private final int ackTimeoutMs;
     private final int maxRetries;
+    private int nextSeq; // Sequência incremental
 
     public ProtocolContext(Transport transport, int ackTimeoutSec, int maxRetries) {
         this.transport = transport;
         this.ackTimeoutMs = ackTimeoutSec * 1000;
         this.maxRetries = maxRetries;
+        this.nextSeq = 1; // Começar em 1
+    }
+
+    /**
+     * Obtém próximo número de sequência
+     */
+    public synchronized int getNextSeq() {
+        return nextSeq++;
     }
 
     /**
@@ -53,11 +64,7 @@ public class ProtocolContext {
                 ackPayload.refId = 0;
                 break;
             case MSG_MISSION_PROGRESS:
-                ackPayload.refId = msg.seq;
-                break;
             case MSG_MISSION_COMPLETE:
-                ackPayload.refId = msg.seq;
-                break;
             case MSG_ASSIGN_MISSION:
                 ackPayload.refId = msg.seq;
                 break;
@@ -72,8 +79,8 @@ public class ProtocolContext {
                 ackPayload);
 
         transport.send(ackMsg, sender);
-        System.out.printf("[Protocol] ACK enviado para %s (refType=%s, refId=%d)%n",
-                sender, ackPayload.refType, ackPayload.refId);
+        System.out.printf("[Protocol] ACK enviado (refType=%s, refId=%d)%n",
+                ackPayload.refType, ackPayload.refId);
     }
 
     /**
@@ -84,13 +91,11 @@ public class ProtocolContext {
 
         if (!waitAck) {
             transport.send(msg, dest);
-            return true; // só envia uma vez
+            return true;
         }
 
-        // Construir ACK esperado a partir da mensagem
         MessageType expectedRefType = msg.type;
         int expectedRefId = msg.seq;
-        boolean checkRefId = true;
 
         int retries = 0;
         long lastSendTime;
@@ -101,8 +106,8 @@ public class ProtocolContext {
         lastSendTime = System.currentTimeMillis();
         retries++;
 
-        System.out.printf("[Protocol] Mensagem enviada (tipo=%s), aguardando ACK...%n",
-                msg.type);
+        System.out.printf("[Protocol] Enviando %s (seq=%d), aguardando ACK...%n",
+                msg.type, msg.seq);
 
         while (!ackReceived && retries <= maxRetries) {
             long now = System.currentTimeMillis();
@@ -114,8 +119,7 @@ public class ProtocolContext {
                     transport.send(msg, dest);
                     retries++;
                     lastSendTime = System.currentTimeMillis();
-                    System.out.printf("[Protocol] Reenvio da mensagem (%d/%d)%n",
-                            retries, maxRetries);
+                    System.out.printf("[Protocol] Reenvio %d/%d%n", retries, maxRetries);
                     continue;
                 } else {
                     System.out.printf("[Protocol] FALHA: ACK não recebido após %d tentativas%n",
@@ -127,30 +131,17 @@ public class ProtocolContext {
             ReceivedMessage received = transport.receive(remaining);
 
             if (received != null) {
-                // Verificar origem
                 if (!received.sender.equals(dest)) {
-                    System.out.printf("[Protocol] Mensagem de origem inesperada: %s%n", received.sender);
                     continue;
                 }
 
                 if (received.message.type == MessageType.MSG_ACK) {
                     AckPayload ack = (AckPayload) received.message.payload;
 
-                    boolean isOurAck = (ack.refType == expectedRefType);
-
-                    if (checkRefId)
-                        isOurAck = isOurAck && (ack.refId == expectedRefId);
-
-                    if (isOurAck) {
+                    if (ack.refType == expectedRefType && ack.refId == expectedRefId) {
                         ackReceived = true;
-                        System.out.println("[Protocol] ACK recebido com sucesso!");
-                    } else {
-                        System.out.printf("[Protocol] ACK ignorado (refType=%s, refId=%d)%n",
-                                ack.refType, ack.refId);
+                        System.out.println("[Protocol] ACK recebido ✓");
                     }
-                } else {
-                    System.out.printf("[Protocol] Mensagem inesperada durante espera: %s%n",
-                            received.message.type);
                 }
             }
         }

@@ -75,7 +75,7 @@ public class MothershipContext {
                 continue;
             }
 
-            // SEMPRE enviar ACK primeiro (exceto para ACKs)
+            //enviar ACK primeiro (exceto para ACKs)
             if (received.message.type != MessageType.MSG_ACK) {
                 int roverId = received.message.roverId;
                 protocol.sendAckForMessage(received.message, received.sender, roverId);
