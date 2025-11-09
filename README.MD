@@ -1,22 +1,22 @@
 # Projeto Rover + Nave-Mãe (Java)
 
-## Compilação
+## 📦 Compilação
 
 ```bash
-mvn package
-#ou
 mvn clean package
+# ou
+mvn package
 ```
 
-## Execução
+## 🚀 Execução
 
-Terminal 1 (Nave-Mãe):
+### Terminal 1: Nave-Mãe
 
 ```bash
 java -jar target/meu-projeto-1.0-SNAPSHOT-mothership.jar
 ```
 
-Terminal 2+ (Rovers):
+### Terminal 2+: Rovers
 
 ```bash
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 1 6001 CAMERA DRILL
@@ -25,33 +25,64 @@ java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 3 6003 CAMERA WEATHER
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 4 6004 CAMERA DRILL ANALYSIS
 ```
 
-## Limpar
+## 🧹 Limpeza
 
 ```bash
 mvn clean
 ```
-## Ground Control
 
-Para abrir o **Ground Control**, executar na pasta raiz do projeto:
+## 🌐 Ground Control
+
+Para abrir o **Ground Control**:
 
 ```bash
 python3 -m http.server 3000
 ```
-E depois, abrir http://localhost:3000/ground-control.html no browser.
 
-## Estrutura
+Depois, abrir no browser: [http://localhost:3000/ground-control.html](http://localhost:3000/ground-control.html)
+
+## 📁 Estrutura do Projeto
 
 ```
 src/
- ├──main/
-     ├──java/
-          ├── common/         Protocolo
-          ├── transport/      Camada de transporte
-          ├── protocol/       Lógica de ACKs
-          ├── rover/          Implementação rover
-          └── mothership/     Implementação nave
+ ├── main/
+     ├── java/
+          ├── common/         # Protocolo
+          ├── transport/      # Camada de transporte
+          ├── protocol/       # Lógica de ACKs
+          ├── rover/          # Implementação do Rover
+          └── mothership/     # Implementação da Nave-Mãe
 ```
 
-FECHAR AS PORTAS
-pkill -f "mothership.jar"
-pkill -f "rover.jar"
+<!-- ### Exemplo de inicialização de Rover
+
+```java
+RoverContext ctx = new RoverContext(
+    roverId,
+    roverPort,
+    caps,
+    caps.size(),
+    "127.0.0.1",  // IP da nave-mãe
+    5000,         // Porta UDP
+    9000          // Porta TCP para telemetria
+);
+``` -->
+
+## 📊 Arquitetura Final
+
+```
+┌─────────────┐
+│   Rover 1   │
+│             │
+│  UDP :6001  │──────UDP (missões)─────┐
+│  TCP client │──────TCP (telemetria)──┤
+└─────────────┘                        │
+                                       ▼
+                              ┌──────────────────┐
+                              │   Nave-Mãe       │
+                              │                  │
+                              │  UDP :5000       │◄─── Missões/ACKs
+                              │  TCP :9000       │◄─── Telemetria
+                              │  HTTP :8080      │◄─── API REST
+                              └──────────────────┘
+```

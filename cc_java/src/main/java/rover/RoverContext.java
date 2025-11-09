@@ -37,8 +37,8 @@ public class RoverContext {
     private int lastSeqSent;
     
     
-    private long lastHeartbeatTime = System.currentTimeMillis();
-private static final int HEARTBEAT_TIMEOUT = 10000; // 10 segundos
+//     private long lastHeartbeatTime = System.currentTimeMillis();
+// private static final int HEARTBEAT_TIMEOUT = 10000; // 10 segundos
 
 
 
@@ -186,7 +186,7 @@ private static final int HEARTBEAT_TIMEOUT = 10000; // 10 segundos
 
         System.out.println("[Rover " + roverId + "] Aguardando missões...\n");
 
-        startHeartbeatMonitor();
+        // startHeartbeatMonitor();
 
         while (running) {
             ReceivedMessage received = protocol.receive(-1);
@@ -200,10 +200,10 @@ private static final int HEARTBEAT_TIMEOUT = 10000; // 10 segundos
                 continue;
             }
 
-            if (received.message.type == MessageType.MSG_HEARTBEAT) {
-                lastHeartbeatTime = System.currentTimeMillis(); // atualiza heartbeat
-                continue; // ignora resto do processamento
-            }
+            // if (received.message.type == MessageType.MSG_HEARTBEAT) {
+            //     lastHeartbeatTime = System.currentTimeMillis(); // atualiza heartbeat
+            //     continue; // ignora resto do processamento
+            // }
 
             if (received.message.type != MessageType.MSG_ACK) {
 
@@ -248,21 +248,21 @@ private static final int HEARTBEAT_TIMEOUT = 10000; // 10 segundos
 
 
     /** Thread que desliga o rover se não receber nada há muito tempo */
-    private void startHeartbeatMonitor() {
-        new Thread(() -> {
-            while (running) {
-                long agora = System.currentTimeMillis();
-                if (agora - lastHeartbeatTime > 15000) { // 15 segundos sem contacto
-                    System.err.println("[Rover " + roverId + "] Ligação perdida com a Nave-Mãe! A desligar...");
-                    protocol.close(); // fecha sockets
-                    Runtime.getRuntime().halt(1);
-                    break;
-                }
+    // private void startHeartbeatMonitor() {
+    //     new Thread(() -> {
+    //         while (running) {
+    //             long agora = System.currentTimeMillis();
+    //             if (agora - lastHeartbeatTime > 15000) { // 15 segundos sem contacto
+    //                 System.err.println("[Rover " + roverId + "] Ligação perdida com a Nave-Mãe! A desligar...");
+    //                 protocol.close(); // fecha sockets
+    //                 Runtime.getRuntime().halt(1);
+    //                 break;
+    //             }
 
-                try {
-                    Thread.sleep(2000); // verifica a cada 2s
-                } catch (InterruptedException ignored) {}
-            }
-        }).start();
-    }
+    //             try {
+    //                 Thread.sleep(2000); // verifica a cada 2s
+    //             } catch (InterruptedException ignored) {}
+    //         }
+    //     }).start();
+    // }
 }

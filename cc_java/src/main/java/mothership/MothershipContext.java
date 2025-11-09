@@ -7,7 +7,6 @@ import java.util.Map;
 
 import common.MessageFormat.Message;
 import common.MessageFormat.MessageType;
-import common.payloads.HeartbeatPayload;
 import common.payloads.Payload;
 import mothership.RoverManager.RoverInfo;
 import protocol.ProtocolContext;
@@ -69,7 +68,7 @@ public class MothershipContext {
 
     public void run() throws IOException {
         System.out.println("[Nave-Mãe] Servidor iniciado na porta " + port);
-        startHeartbeatThread(protocol, roverManager); 
+        // startHeartbeatThread(protocol, roverManager); 
 
         while (running) {
             Transport.ReceivedMessage received = protocol.receive(-1); // Bloqueante
@@ -149,33 +148,33 @@ public class MothershipContext {
     }
 
 
-    private void startHeartbeatThread(ProtocolContext protocol, RoverManager roverManager) {
-        new Thread(() -> {
-            while (running) {
-                for (RoverInfo rover : roverManager.getAllRovers()) {
-                    try {
-                         HeartbeatPayload payload = new HeartbeatPayload();
-                        Message<Payload> heartbeatMsg = new Message<>(
-                                MessageType.MSG_HEARTBEAT, // tipo exclusivo para heartbeat
-                                rover.id,
-                                0, // seq não relevante
-                                payload // payload vazio
-                        );
-                        protocol.send(heartbeatMsg, rover.addr);
-                        // System.out.println("[Nave-Mãe] Heartbeat enviado para Rover " + rover.id);
-                    } catch (IOException e) {
-                        System.err.println("[Nave-Mãe] Erro a enviar heartbeat: " + e.getMessage());
-                    }
-                }   
+    // private void startHeartbeatThread(ProtocolContext protocol, RoverManager roverManager) {
+    //     new Thread(() -> {
+    //         while (running) {
+    //             for (RoverInfo rover : roverManager.getAllRovers()) {
+    //                 try {
+    //                      HeartbeatPayload payload = new HeartbeatPayload();
+    //                     Message<Payload> heartbeatMsg = new Message<>(
+    //                             MessageType.MSG_HEARTBEAT, // tipo exclusivo para heartbeat
+    //                             rover.id,
+    //                             0, // seq não relevante
+    //                             payload // payload vazio
+    //                     );
+    //                     protocol.send(heartbeatMsg, rover.addr);
+    //                     // System.out.println("[Nave-Mãe] Heartbeat enviado para Rover " + rover.id);
+    //                 } catch (IOException e) {
+    //                     System.err.println("[Nave-Mãe] Erro a enviar heartbeat: " + e.getMessage());
+    //                 }
+    //             }   
     
-                try {
-                    Thread.sleep(3000); // envia a cada 3s
-                } catch (InterruptedException e) {
-                    break;
-                }
-            }
-        }).start();
-    }
+    //             try {
+    //                 Thread.sleep(3000); // envia a cada 3s
+    //             } catch (InterruptedException e) {
+    //                 break;
+    //             }
+    //         }
+    //     }).start();
+    // }
     
 
     

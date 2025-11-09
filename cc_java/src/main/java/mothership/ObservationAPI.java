@@ -1,14 +1,14 @@
 package mothership;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
-import com.sun.net.httpserver.HttpServer;
-
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
+import com.sun.net.httpserver.HttpServer;
 
 import mothership.RoverManager.RoverInfo;
 
@@ -43,12 +43,12 @@ public class ObservationAPI {
         System.out.println("\n╔════════════════════════════════════════════════════════╗");
         System.out.println("║       API REST INICIADA - GROUND CONTROL READY         ║");
         System.out.println("╠════════════════════════════════════════════════════════╣");
-        System.out.println("║  Porta: " + port + "                                          ║");
+        System.out.println("║  Porta: " + port + "                                           ║");
         System.out.println("║                                                        ║");
         System.out.println("║  Endpoints disponíveis:                                ║");
-        System.out.println("║    GET http://localhost:" + port + "/api/rovers              ║");
-        System.out.println("║    GET http://localhost:" + port + "/api/missions            ║");
-        System.out.println("║    GET http://localhost:" + port + "/api/status              ║");
+        System.out.println("║    GET http://localhost:" + port + "/api/rovers                ║");
+        System.out.println("║    GET http://localhost:" + port + "/api/missions              ║");
+        System.out.println("║    GET http://localhost:" + port + "/api/status                ║");
         System.out.println("║                                                        ║");
         System.out.println("║  Abra o Ground Control em:                             ║");
         System.out.println("║    ground-control.html                                 ║");

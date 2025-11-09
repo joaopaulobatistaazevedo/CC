@@ -32,21 +32,14 @@ public class RoverHandlers {
             // Confirmar receção
             ctx.sendAck(msg.seq);
 
-            // Executar missão numa thread nova para pode continuar a receber heartbeats (ou outro tipo de msenagens)
-            new Thread(() -> {
-                try {
-                    executeMission(ctx, msg.seq, assign);
-                    
-                    // Pedir nova missão após conclusão
-                    System.out.println();
-                    if (!ctx.sendRequestMission()) {
-                        System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao pedir nova missão");
-                    }
-                } catch (IOException e) {
-                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro na execução da missão: " + e.getMessage());
-                }
-            }).start();
+            // Executar missão
+            executeMission(ctx, msg.seq, assign);
 
+            // Pedir nova missão
+            System.out.println();
+            if (!ctx.sendRequestMission()) {
+                System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao pedir nova missão");
+            }
         }
 
         private void executeMission(RoverContext ctx, int seq, AssignMissionPayload assign) throws IOException {
