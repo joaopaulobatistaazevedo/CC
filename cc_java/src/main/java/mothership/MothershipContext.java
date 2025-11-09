@@ -162,7 +162,7 @@ public class MothershipContext {
                                 payload // payload vazio
                         );
                         protocol.send(heartbeatMsg, rover.addr);
-                        System.out.println("[Nave-Mãe] Heartbeat enviado para Rover " + rover.id);
+                        // System.out.println("[Nave-Mãe] Heartbeat enviado para Rover " + rover.id);
                     } catch (IOException e) {
                         System.err.println("[Nave-Mãe] Erro a enviar heartbeat: " + e.getMessage());
                     }
