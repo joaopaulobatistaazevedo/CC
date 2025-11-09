@@ -16,18 +16,21 @@
 
     <build>
         <plugins>
-            <!-- Shade plugin para gerar 2 JARs -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
                 <version>3.5.0</version>
                 <executions>
+                    <!-- JAR para Mothership -->
                     <execution>
                         <id>mothership-jar</id>
                         <phase>package</phase>
-                        <goals><goal>shade</goal></goals>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
                         <configuration>
-                            <finalName>${project.artifactId}-${project.version}-mothership</finalName>
+                            <shadedArtifactAttached>true</shadedArtifactAttached>
+                            <shadedClassifierName>mothership</shadedClassifierName>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>mothership.MothershipMain</mainClass>
@@ -35,12 +38,17 @@
                             </transformers>
                         </configuration>
                     </execution>
+                    
+                    <!-- JAR para Rover -->
                     <execution>
                         <id>rover-jar</id>
                         <phase>package</phase>
-                        <goals><goal>shade</goal></goals>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
                         <configuration>
-                            <finalName>${project.artifactId}-${project.version}-rover</finalName>
+                            <shadedArtifactAttached>true</shadedArtifactAttached>
+                            <shadedClassifierName>rover</shadedClassifierName>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>rover.RoverMain</mainClass>

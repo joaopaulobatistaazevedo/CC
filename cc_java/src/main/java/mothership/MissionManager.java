@@ -22,11 +22,13 @@ public class MissionManager {
         private final AssignMissionPayload[] missionPayloads;
         private final boolean[] missionsAssigned;
         private final RoverManager roverManager;
+        private final int[] missionRovers;
 
         public MissionManager(RoverManager roverManager) {
                 this.roverManager = roverManager;
                 this.missionPayloads = new AssignMissionPayload[TOTAL_MISSIONS];
                 this.missionsAssigned = new boolean[TOTAL_MISSIONS];
+                this.missionRovers = new int[TOTAL_MISSIONS]; 
                 initDefaultMissions();
         }
 
@@ -120,6 +122,7 @@ public class MissionManager {
                                                 " (task " + mission.task + ", prioridade " +
                                                 mission.priority + ")");
                                 missionsAssigned[i] = true;
+                                missionRovers[i] = rover.id;
                                 rover.waiting = false;
                                 return true;
                         } else {
@@ -133,4 +136,28 @@ public class MissionManager {
                                 rover.id);
                 return false;
         }
+
+        public String getMissionsAsJson() {
+                StringBuilder json = new StringBuilder();
+                json.append("{\"missions\":[");
+                
+                boolean first = true;
+                for (int i = 0; i < TOTAL_MISSIONS; i++) {
+                    if (!first) json.append(",");
+                    first = false;
+                    
+                    AssignMissionPayload mission = missionPayloads[i];
+                    json.append("{");
+                    json.append("\"id\":").append(i + 1).append(",");
+                    json.append("\"task\":\"").append(mission.task.name()).append("\",");
+                    json.append("\"durationSeconds\":").append(mission.durationSeconds).append(",");
+                    json.append("\"priority\":").append(mission.priority).append(",");
+                    json.append("\"assigned\":").append(missionsAssigned[i]).append(",");
+                    json.append("\"roverId\":").append(missionsAssigned[i] ? missionRovers[i] : "null");
+                    json.append("}");
+                }
+                
+                json.append("]}");
+                return json.toString();
+            }
 }
