@@ -30,6 +30,14 @@ java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 4 6004 CAMERA DRILL ANALYSIS
 ```bash
 mvn clean
 ```
+## Ground Control
+
+Para abrir o **Ground Control**, executar na pasta raiz do projeto:
+
+```bash
+python3 -m http.server 3000
+```
+E depois, abrir http://localhost:3000/ground-control.html no browser.
 
 ## Estrutura
 
