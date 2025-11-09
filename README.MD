@@ -37,8 +37,7 @@ Para abrir o **Ground Control**, executar na pasta raiz do projeto:
 ```bash
 python3 -m http.server 3000
 ```
-E depois, abrir no browser:
-http://localhost:3000/ground-control.html
+E depois, abrir http://localhost:3000/ground-control.html no browser.
 
 ## Estrutura
 
