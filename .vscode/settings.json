@@ -1,9 +1,0 @@
-{
-  "files.associations": {
-    "*.md": "c",
-    "rover.h": "c",
-    "rover_handlers.h": "c",
-    "rover_protocol.h": "c",
-    "rover_transport.h": "c"
-  }
-}
