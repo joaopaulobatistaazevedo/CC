@@ -82,8 +82,8 @@ public class MothershipHandlers {
         @Override
         public void handle(MothershipContext ctx, Message<MissionProgressPayload> msg, InetSocketAddress sender) {
             MissionProgressPayload progress = msg.payload;
-            System.out.printf("[Nave-Mãe] Rover %d - Missão %d: %d%%%n",
-                    msg.roverId, msg.seq, progress.progressPercent);
+            System.out.printf("[Nave-Mãe] Rover %d - Missão: %d%%%n",
+                    msg.roverId, progress.progressPercent);
         }
     }
 
@@ -94,8 +94,8 @@ public class MothershipHandlers {
         @Override
         public void handle(MothershipContext ctx, Message<MissionCompletePayload> msg, InetSocketAddress sender) {
             MissionCompletePayload complete = msg.payload;
-            System.out.printf("[Nave-Mãe] Rover %d completou missão %d: %s%n",
-                    msg.roverId, msg.seq, complete.summary);
+            System.out.printf("[Nave-Mãe] Rover %d completou missão: %s%n",
+                    msg.roverId,  complete.summary);
 
             RoverInfo rover = ctx.getRoverManager().findRover(msg.roverId);
             if (rover != null) {

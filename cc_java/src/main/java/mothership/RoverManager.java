@@ -31,6 +31,11 @@ public class RoverManager {
         return null;
     }
 
+    public List<RoverInfo> getAllRovers() {
+        return new ArrayList<>(rovers); // devolve uma cópia para não expor a lista interna
+    }
+    
+
     /**
      * Regista um novo rover
      */
@@ -46,7 +51,9 @@ public class RoverManager {
         rover.addr = addr;
         rover.registered = true;
         rover.waiting = true;
-
+        rover.lastSeqFromRover= 0;
+        rover.lastSeqSent = 0;
+        
         rovers.add(rover);
 
         System.out.println("[Nave-Mãe] Rover " + roverId + " registado com " +
@@ -86,5 +93,8 @@ public class RoverManager {
         public InetSocketAddress addr;
         public boolean waiting;
         public boolean registered;
+        public int lastSeqFromRover;
+        public int lastSeqSent;
+
     }
 }

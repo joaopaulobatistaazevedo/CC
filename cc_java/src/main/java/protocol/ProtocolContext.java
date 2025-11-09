@@ -22,7 +22,7 @@ public class ProtocolContext {
 
     public ProtocolContext(Transport transport, int ackTimeoutSec, int maxRetries) {
         this.transport = transport;
-        this.ackTimeoutMs = ackTimeoutSec * 1000;
+        this.ackTimeoutMs = ackTimeoutSec * 1000;       
         this.maxRetries = maxRetries;
         this.nextSeq = 1; // Começar em 1
     }
@@ -48,7 +48,7 @@ public class ProtocolContext {
     /**
      * Envia ACK para uma mensagem recebida
      */
-    public void sendAckForMessage(Message<? extends Payload> msg, InetSocketAddress sender, int roverId)
+    public void sendAckForMessage(Message<? extends Payload> msg, InetSocketAddress sender, int roverId,int seqToSend)
             throws IOException {
 
         if (msg.type == MessageType.MSG_ACK) {
@@ -57,24 +57,12 @@ public class ProtocolContext {
 
         AckPayload ackPayload = new AckPayload();
         ackPayload.refType = msg.type;
-
-        switch (msg.type) {
-            case MSG_REQUEST_MISSION:
-                ackPayload.refId = 0;
-                break;
-            case MSG_MISSION_PROGRESS:
-            case MSG_MISSION_COMPLETE:
-            case MSG_ASSIGN_MISSION:
-                ackPayload.refId = msg.seq;
-                break;
-            default:
-                return;
-        }
+        ackPayload.refId = msg.seq;
 
         Message<AckPayload> ackMsg = new Message<>(
                 MessageType.MSG_ACK,
                 roverId,
-                0,
+                seqToSend,
                 ackPayload);
 
         transport.send(ackMsg, sender);

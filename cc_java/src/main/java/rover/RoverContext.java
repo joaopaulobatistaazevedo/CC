@@ -21,6 +21,7 @@ import transport.Transport;
 import transport.Transport.ReceivedMessage;
 import transport.UdpTransport;
 
+
 /**
  * Contexto principal do Rover
  */
@@ -32,6 +33,14 @@ public class RoverContext {
     private final InetSocketAddress mothershipAddr;
     private final Map<MessageType, MessageHandler<? extends Payload>> handlers;
     private boolean running;
+    private int lastSeqFromServer;
+    private int lastSeqSent;
+    
+    
+    private long lastHeartbeatTime = System.currentTimeMillis();
+private static final int HEARTBEAT_TIMEOUT = 10000; // 10 segundos
+
+
 
     public RoverContext(int roverId, int roverPort, List<RoverCapability> capabilitiesArray, int capCount,
             String mothershipIp, int mothershipPort) throws IOException {
@@ -44,6 +53,10 @@ public class RoverContext {
 
         this.handlers = new HashMap<>();
         this.running = true;
+
+
+        this.lastSeqFromServer = 0; // última seq recebida do servidor
+        this.lastSeqSent = 0;    // última seq enviada ao servidor
 
         Transport transport = new UdpTransport();
         transport.init(roverPort);
@@ -79,14 +92,14 @@ public class RoverContext {
      * Envia pedido de missão
      */
     public boolean sendRequestMission() throws IOException {
-        RequestMissionPayload payload = new RequestMissionPayload(
-                RoverStatus.STATUS_READY,
-                capabilities);
+        RequestMissionPayload payload = new RequestMissionPayload(RoverStatus.STATUS_READY,capabilities);
+
+        lastSeqSent++;
 
         Message<RequestMissionPayload> msg = new Message<>(
                 MessageType.MSG_REQUEST_MISSION,
                 roverId,
-                0, // REQUEST_MISSION sempre usa seq=0
+                lastSeqSent, 
                 payload);
 
         boolean success = protocol.reliableSend(msg, mothershipAddr, true);
@@ -102,6 +115,7 @@ public class RoverContext {
      * Envia ACK para missão atribuída
      */
     public void sendAck(int seq) throws IOException {
+        lastSeqSent++;
         AckPayload payload = new AckPayload();
         payload.refType = MessageType.MSG_ASSIGN_MISSION;
         payload.refId = seq;
@@ -109,7 +123,7 @@ public class RoverContext {
         Message<AckPayload> msg = new Message<>(
                 MessageType.MSG_ACK,
                 roverId,
-                0,
+                lastSeqSent,
                 payload);
 
         protocol.send(msg, mothershipAddr);
@@ -120,6 +134,7 @@ public class RoverContext {
      * Envia progresso de missão
      */
     public boolean sendProgress(int seq, int percent) throws IOException {
+        lastSeqSent++;
         MissionProgressPayload payload = new MissionProgressPayload(
                 roverId,
                 percent,
@@ -128,16 +143,17 @@ public class RoverContext {
         Message<MissionProgressPayload> msg = new Message<>(
                 MessageType.MSG_MISSION_PROGRESS,
                 roverId,
-                seq,
+                lastSeqSent,
                 payload);
 
-        return protocol.reliableSend(msg, mothershipAddr, true);
+        return protocol.reliableSend(msg, mothershipAddr, false);
     }
 
     /**
      * Envia conclusão de missão
      */
     public boolean sendComplete(int seq, String summary) throws IOException {
+        lastSeqSent++;
         MissionCompletePayload payload = new MissionCompletePayload(
                 roverId,
                 0, // 0 = SUCCESS
@@ -146,7 +162,7 @@ public class RoverContext {
         Message<MissionCompletePayload> msg = new Message<>(
                 MessageType.MSG_MISSION_COMPLETE,
                 roverId,
-                seq,
+                lastSeqSent,
                 payload);
 
         return protocol.reliableSend(msg, mothershipAddr, true);
@@ -167,16 +183,37 @@ public class RoverContext {
             return;
         }
 
+
         System.out.println("[Rover " + roverId + "] Aguardando missões...\n");
+
+        startHeartbeatMonitor();
 
         while (running) {
             ReceivedMessage received = protocol.receive(-1);
+
+
 
             if (received == null)
                 continue;
 
             if (!received.sender.equals(mothershipAddr)) {
                 continue;
+            }
+
+            if (received.message.type == MessageType.MSG_HEARTBEAT) {
+                lastHeartbeatTime = System.currentTimeMillis(); // atualiza heartbeat
+                continue; // ignora resto do processamento
+            }
+
+            if (received.message.type != MessageType.MSG_ACK) {
+
+                
+                if (received.message.seq <= lastSeqFromServer) {
+                    System.out.println("[Rover " + roverId + "] Mensagem duplicada ou fora de ordem (seq=" + received.message.seq + ")");
+                    sendAck(received.message.seq); // confirma recepção mesmo assim
+                    continue;
+                }
+                lastSeqFromServer = received.message.seq;
             }
 
             MessageHandler<? extends Payload> handler = handlers.get(received.message.type);
@@ -207,5 +244,25 @@ public class RoverContext {
 
     public interface MessageHandler<T extends Payload> {
         void handle(RoverContext ctx, Message<T> msg) throws IOException;
+    }
+
+
+    /** Thread que desliga o rover se não receber nada há muito tempo */
+    private void startHeartbeatMonitor() {
+        new Thread(() -> {
+            while (running) {
+                long agora = System.currentTimeMillis();
+                if (agora - lastHeartbeatTime > 15000) { // 15 segundos sem contacto
+                    System.err.println("[Rover " + roverId + "] Ligação perdida com a Nave-Mãe! A desligar...");
+                    protocol.close(); // fecha sockets
+                    Runtime.getRuntime().halt(1);
+                    break;
+                }
+
+                try {
+                    Thread.sleep(2000); // verifica a cada 2s
+                } catch (InterruptedException ignored) {}
+            }
+        }).start();
     }
 }

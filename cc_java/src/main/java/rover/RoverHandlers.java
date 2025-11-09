@@ -23,7 +23,7 @@ public class RoverHandlers {
             }
 
             System.out.println("\n[Rover " + ctx.getRoverId() + "] ═══════════════════════════════");
-            System.out.println("[Rover " + ctx.getRoverId() + "] Missão " + msg.seq + " recebida!");
+            System.out.println("[Rover " + ctx.getRoverId() + "] Missão recebida!");
             System.out.println("[Rover " + ctx.getRoverId() + "]   Task: " + assign.task);
             System.out.println("[Rover " + ctx.getRoverId() + "]   Duração: " + assign.durationSeconds + "s");
             System.out.println("[Rover " + ctx.getRoverId() + "]   Prioridade: " + assign.priority);
@@ -32,14 +32,21 @@ public class RoverHandlers {
             // Confirmar receção
             ctx.sendAck(msg.seq);
 
-            // Executar missão
-            executeMission(ctx, msg.seq, assign);
+            // Executar missão numa thread nova para pode continuar a receber heartbeats (ou outro tipo de msenagens)
+            new Thread(() -> {
+                try {
+                    executeMission(ctx, msg.seq, assign);
+                    
+                    // Pedir nova missão após conclusão
+                    System.out.println();
+                    if (!ctx.sendRequestMission()) {
+                        System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao pedir nova missão");
+                    }
+                } catch (IOException e) {
+                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro na execução da missão: " + e.getMessage());
+                }
+            }).start();
 
-            // Pedir nova missão
-            System.out.println();
-            if (!ctx.sendRequestMission()) {
-                System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao pedir nova missão");
-            }
         }
 
         private void executeMission(RoverContext ctx, int seq, AssignMissionPayload assign) throws IOException {
@@ -70,7 +77,7 @@ public class RoverHandlers {
                 }
             }
 
-            String summary = String.format("Missão %d (%s) concluída!", seq, assign.task);
+            String summary = String.format("Missão (%s) concluída!",  assign.task);
             
             if (!ctx.sendComplete(seq, summary)) {
                 System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao enviar conclusão");

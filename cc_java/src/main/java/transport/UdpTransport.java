@@ -12,6 +12,7 @@ import common.MessageFormat;
 import common.MessageFormat.Message;
 import common.payloads.AckPayload;
 import common.payloads.AssignMissionPayload;
+import common.payloads.HeartbeatPayload;
 import common.payloads.MissionCompletePayload;
 import common.payloads.MissionProgressPayload;
 import common.payloads.Payload;
@@ -24,7 +25,7 @@ import common.payloads.TelemetryPayload;
 public class UdpTransport implements Transport {
     private DatagramSocket socket;
     private static final int MAX_PACKET_SIZE = 2048;
-    private static final int MIN_MESSAGE_SIZE = 9; // type(1) + roverId(4) + seq(4)
+    private static final int MIN_MESSAGE_SIZE = 9; 
 
     @Override
     public void init(int localPort) throws IOException {
@@ -103,6 +104,7 @@ public class UdpTransport implements Transport {
             case MSG_MISSION_PROGRESS -> new MissionProgressPayload();
             case MSG_MISSION_COMPLETE -> new MissionCompletePayload();
             case MSG_TELEMETRY -> new TelemetryPayload();
+            case MSG_HEARTBEAT -> new HeartbeatPayload(); 
             default -> throw new IOException("Tipo não suportado: " + type);
         };
     }

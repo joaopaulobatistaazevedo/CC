@@ -12,7 +12,8 @@ public class MessageFormat {
         MSG_MISSION_PROGRESS,
         MSG_MISSION_COMPLETE,
         MSG_ACK,
-        MSG_TELEMETRY
+        MSG_TELEMETRY,
+        MSG_HEARTBEAT
     }
 
     public enum RoverStatus {

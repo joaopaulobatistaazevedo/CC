@@ -96,12 +96,15 @@ public class MissionManager {
                                 continue;
                         }
 
-                        int seq = i + 1;
+                        rover.lastSeqSent++;
+                        int seq = rover.lastSeqSent;
+
 
                         AssignMissionPayload mission = missionPayloads[i];
                         if (!roverManager.meetsRequirements(rover, mission.task)) {
                                 continue;
                         }
+
 
                         Message<AssignMissionPayload> msg = new Message<>(
                                         MessageType.MSG_ASSIGN_MISSION,
