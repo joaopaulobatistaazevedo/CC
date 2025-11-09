@@ -31,6 +31,10 @@ public class RoverManager {
         return null;
     }
 
+    public List<RoverInfo> getAllRovers() {
+        return new ArrayList<>(rovers);
+    }
+
     /**
      * Regista um novo rover
      */
