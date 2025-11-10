@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ground Control - Monitorização de Missão</title>
+    <title>Ground Control - Mars Rover Mission</title>
     <style>
         * {
             margin: 0;
@@ -12,11 +12,11 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            color: #fff;
-            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            color: #00ff00;
             padding: 20px;
+            min-height: 100vh;
         }
 
         .container {
@@ -28,267 +28,185 @@
             text-align: center;
             margin-bottom: 30px;
             padding: 20px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
         }
 
         h1 {
             font-size: 2.5em;
+            text-shadow: 0 0 10px #00ff00;
             margin-bottom: 10px;
-            text-transform: uppercase;
-            letter-spacing: 3px;
-            background: linear-gradient(45deg, #00d4ff, #00ff88);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
         }
 
         .subtitle {
-            color: #aaa;
+            color: #00cc00;
             font-size: 1.1em;
         }
 
-        .config-panel {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .config-row {
-            display: flex;
-            gap: 15px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        label {
-            font-weight: 600;
-            color: #00d4ff;
-        }
-
-        input {
-            padding: 8px 15px;
-            border-radius: 5px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            background: rgba(0, 0, 0, 0.3);
-            color: #fff;
-            font-size: 1em;
-        }
-
-        button {
-            padding: 10px 25px;
-            border: none;
-            border-radius: 5px;
-            font-size: 1em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .btn-primary {
-            background: linear-gradient(45deg, #00d4ff, #00ff88);
-            color: #000;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
-        }
-
-        .btn-stop {
-            background: #ff4444;
-            color: #fff;
-        }
-
-        .btn-stop:hover {
-            background: #cc0000;
-        }
-
-        .status-bar {
+        .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 30px;
-        }
-
-        .stat-card {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 20px;
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            text-align: center;
-        }
-
-        .stat-value {
-            font-size: 2.5em;
-            font-weight: bold;
-            margin: 10px 0;
-        }
-
-        .stat-label {
-            color: #aaa;
-            text-transform: uppercase;
-            font-size: 0.9em;
-            letter-spacing: 1px;
-        }
-
-        .main-content {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
             gap: 20px;
-        }
-
-        @media (max-width: 1024px) {
-            .main-content {
-                grid-template-columns: 1fr;
-            }
+            margin-bottom: 20px;
         }
 
         .panel {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
-            padding: 25px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(10, 14, 39, 0.8);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.2);
         }
 
         .panel-header {
             font-size: 1.5em;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            border-bottom: 2px solid #00ff00;
             padding-bottom: 10px;
-            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
-            color: #00d4ff;
         }
 
-        .rover-card {
+        .status-card {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #00ff00;
+            border-radius: 5px;
+        }
+
+        .status-card.warning {
+            border-left-color: #ffaa00;
+            color: #ffaa00;
+        }
+
+        .status-card.error {
+            border-left-color: #ff0000;
+            color: #ff0000;
+        }
+
+        .status-card.success {
+            border-left-color: #00ff00;
+            color: #00ff00;
+        }
+
+        .rover-item, .mission-item {
             background: rgba(0, 0, 0, 0.3);
             padding: 15px;
-            margin-bottom: 15px;
-            border-radius: 10px;
-            border-left: 4px solid #00d4ff;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 1px solid #00ff00;
+            transition: all 0.3s;
         }
 
-        .rover-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
+        .rover-item:hover, .mission-item:hover {
+            background: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
         }
 
         .rover-id {
             font-size: 1.3em;
             font-weight: bold;
-        }
-
-        .status-badge {
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-size: 0.85em;
-            font-weight: 600;
-            text-transform: uppercase;
-        }
-
-        .status-ready {
-            background: #00ff88;
-            color: #000;
-        }
-
-        .status-busy {
-            background: #ffaa00;
-            color: #000;
-        }
-
-        .status-offline {
-            background: #ff4444;
-            color: #fff;
-        }
-
-        .capabilities {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 10px;
-        }
-
-        .capability-tag {
-            background: rgba(0, 212, 255, 0.2);
-            padding: 4px 10px;
-            border-radius: 5px;
-            font-size: 0.85em;
-            border: 1px solid rgba(0, 212, 255, 0.3);
-        }
-
-        .mission-card {
-            background: rgba(0, 0, 0, 0.3);
-            padding: 15px;
-            margin-bottom: 15px;
-            border-radius: 10px;
-            border-left: 4px solid #00ff88;
-        }
-
-        .mission-task {
-            font-size: 1.2em;
-            font-weight: bold;
             margin-bottom: 8px;
-            color: #00ff88;
         }
 
-        .mission-info {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-top: 10px;
-            font-size: 0.9em;
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-size: 0.85em;
+            margin: 3px;
+            background: rgba(0, 255, 0, 0.2);
+            border: 1px solid #00ff00;
         }
 
-        .info-item {
-            color: #aaa;
+        .badge.waiting {
+            background: rgba(255, 170, 0, 0.2);
+            border-color: #ffaa00;
+            color: #ffaa00;
         }
 
-        .info-value {
-            color: #fff;
-            font-weight: 600;
+        .badge.busy {
+            background: rgba(255, 0, 0, 0.2);
+            border-color: #ff6666;
+            color: #ff6666;
+        }
+
+        .badge.completed {
+            background: rgba(0, 255, 0, 0.3);
+            border-color: #00ff00;
+            color: #00ff00;
         }
 
         .progress-bar {
             width: 100%;
-            height: 8px;
-            background: rgba(255, 255, 255, 0.1);
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00ff00;
             border-radius: 10px;
-            margin-top: 10px;
             overflow: hidden;
+            margin-top: 10px;
         }
 
         .progress-fill {
             height: 100%;
-            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            background: linear-gradient(90deg, #00ff00, #00cc00);
             transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85em;
+            font-weight: bold;
         }
 
-        .empty-state {
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            border: 2px solid #00ff00;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #00cc00;
+            margin-top: 5px;
+        }
+
+        .timestamp {
+            text-align: center;
+            margin-top: 20px;
+            color: #00cc00;
+            font-size: 0.9em;
+        }
+
+        .loading {
             text-align: center;
             padding: 40px;
-            color: #666;
-            font-style: italic;
+            font-size: 1.2em;
         }
 
-        .connection-status {
-            display: inline-block;
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            margin-right: 8px;
-            animation: pulse 2s infinite;
-        }
-
-        .connected {
-            background: #00ff88;
-        }
-
-        .disconnected {
-            background: #ff4444;
-            animation: none;
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            border: 2px solid #ff0000;
+            color: #ff0000;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
         }
 
         @keyframes pulse {
@@ -296,219 +214,269 @@
             50% { opacity: 0.5; }
         }
 
-        .last-update {
-            text-align: center;
-            color: #666;
+        .updating {
+            animation: pulse 1s infinite;
+        }
+
+        .mission-status {
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+
+        .mission-status.PENDING {
+            background: rgba(100, 100, 100, 0.3);
+            color: #aaa;
+        }
+
+        .mission-status.IN_PROGRESS {
+            background: rgba(255, 170, 0, 0.3);
+            color: #ffaa00;
+        }
+
+        .mission-status.COMPLETED {
+            background: rgba(0, 255, 0, 0.3);
+            color: #00ff00;
+        }
+
+        .mission-status.FAILED {
+            background: rgba(255, 0, 0, 0.3);
+            color: #ff0000;
+        }
+
+        .mission-details {
+            margin-top: 10px;
             font-size: 0.9em;
-            margin-top: 20px;
+            color: #00cc00;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>🛰️ Ground Control</h1>
-            <p class="subtitle">Sistema de Monitorização de Missão Espacial</p>
+            <h1>🛰️ GROUND CONTROL</h1>
+            <div class="subtitle">Mars Rover Mission Command Center</div>
         </header>
 
-        <div class="config-panel">
-            <div class="config-row">
-                <label>API URL:</label>
-                <input type="text" id="apiUrl" value="http://localhost:8080/api" placeholder="http://localhost:8080/api">
-                
-                <label>Intervalo (ms):</label>
-                <input type="number" id="refreshInterval" value="2000" min="500" max="10000" step="500">
-                
-                <button class="btn-primary" onclick="startMonitoring()">Iniciar Monitorização</button>
-                <button class="btn-stop" onclick="stopMonitoring()">Parar</button>
-                
-                <div style="margin-left: auto;">
-                    <span class="connection-status" id="connectionStatus"></span>
-                    <span id="statusText">Desconectado</span>
-                </div>
+        <div id="error-container"></div>
+
+        <div class="panel">
+            <div class="panel-header">📊 System Status</div>
+            <div class="stats" id="system-stats">
+                <div class="loading">Loading...</div>
             </div>
         </div>
 
-        <div class="status-bar">
-            <div class="stat-card">
-                <div class="stat-label">Total de Rovers</div>
-                <div class="stat-value" id="totalRovers">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Rovers Ativos</div>
-                <div class="stat-value" id="activeRovers">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Rovers Ocupados</div>
-                <div class="stat-value" id="busyRovers">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Missões Ativas</div>
-                <div class="stat-value" id="activeMissions">0</div>
-            </div>
-        </div>
-
-        <div class="main-content">
+        <div class="grid">
             <div class="panel">
-                <div class="panel-header">🤖 Rovers Registados</div>
-                <div id="roversList">
-                    <div class="empty-state">Aguardando dados...</div>
+                <div class="panel-header">🤖 Active Rovers</div>
+                <div id="rovers-container">
+                    <div class="loading">Loading rovers...</div>
                 </div>
             </div>
 
             <div class="panel">
-                <div class="panel-header">📋 Missões</div>
-                <div id="missionsList">
-                    <div class="empty-state">Aguardando dados...</div>
+                <div class="panel-header">📋 Mission Overview</div>
+                <div id="missions-container">
+                    <div class="loading">Loading missions...</div>
                 </div>
             </div>
         </div>
 
-        <div class="last-update">
-            Última atualização: <span id="lastUpdate">--</span>
+        <div class="timestamp" id="last-update">
+            Last update: --
         </div>
     </div>
 
     <script>
-        let monitoringInterval = null;
-        let apiBaseUrl = 'http://localhost:8080/api';
+        const API_URL = 'http://localhost:8080/api';
+        const UPDATE_INTERVAL = 2000; // 2 segundos
 
-        function startMonitoring() {
-            apiBaseUrl = document.getElementById('apiUrl').value;
-            const interval = parseInt(document.getElementById('refreshInterval').value);
-
-            if (monitoringInterval) {
-                clearInterval(monitoringInterval);
-            }
-
-            updateStatus('connected', 'Conectado');
-            fetchData();
-            monitoringInterval = setInterval(fetchData, interval);
-        }
-
-        function stopMonitoring() {
-            if (monitoringInterval) {
-                clearInterval(monitoringInterval);
-                monitoringInterval = null;
-            }
-            updateStatus('disconnected', 'Desconectado');
-        }
-
-        function updateStatus(status, text) {
-            const statusElement = document.getElementById('connectionStatus');
-            const textElement = document.getElementById('statusText');
-            
-            statusElement.className = `connection-status ${status}`;
-            textElement.textContent = text;
-        }
-
-        async function fetchData() {
+        async function fetchData(endpoint) {
             try {
-                // Fetch rovers
-                const roversResponse = await fetch(`${apiBaseUrl}/rovers`);
-                const roversData = await roversResponse.json();
-                displayRovers(roversData.rovers || []);
-
-                // Fetch missions
-                const missionsResponse = await fetch(`${apiBaseUrl}/missions`);
-                const missionsData = await missionsResponse.json();
-                displayMissions(missionsData.missions || []);
-
-                // Fetch status
-                const statusResponse = await fetch(`${apiBaseUrl}/status`);
-                const statusData = await statusResponse.json();
-                updateStatusCards(statusData);
-
-                // Update last update time
-                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('pt-PT');
-                
-                updateStatus('connected', 'Conectado');
+                const response = await fetch(`${API_URL}${endpoint}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                return await response.json();
             } catch (error) {
-                console.error('Erro ao buscar dados:', error);
-                updateStatus('disconnected', 'Erro de conexão');
+                console.error(`Error fetching ${endpoint}:`, error);
+                throw error;
             }
         }
 
-        function displayRovers(rovers) {
-            const container = document.getElementById('roversList');
+        function updateSystemStats(data) {
+            const container = document.getElementById('system-stats');
+            container.innerHTML = `
+                <div class="stat-box">
+                    <div class="stat-value">${data.total_rovers}</div>
+                    <div class="stat-label">Total Rovers</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${data.active_rovers}</div>
+                    <div class="stat-label">Active</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${data.waiting_rovers}</div>
+                    <div class="stat-label">Waiting</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${data.busy_rovers}</div>
+                    <div class="stat-label">Busy</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${data.active_missions}</div>
+                    <div class="stat-label">Active Missions</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${data.completed_missions}</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+            `;
+        }
+
+        function updateRovers(data) {
+            const container = document.getElementById('rovers-container');
             
-            if (rovers.length === 0) {
-                container.innerHTML = '<div class="empty-state">Nenhum rover registado</div>';
+            if (!data.rovers || data.rovers.length === 0) {
+                container.innerHTML = '<div class="status-card warning">No rovers registered</div>';
                 return;
             }
 
-            container.innerHTML = rovers.map(rover => {
-                const status = rover.waiting ? 'ready' : 'busy';
-                const statusText = rover.waiting ? 'Disponível' : 'Em Missão';
+            container.innerHTML = data.rovers.map(rover => {
+                const statusBadge = rover.waiting 
+                    ? '<span class="badge waiting">⏳ WAITING</span>' 
+                    : '<span class="badge busy">🔧 BUSY</span>';
                 
+                const missionInfo = rover.currentMissionId >= 0 
+                    ? `<div>Current Mission: <strong>#${rover.currentMissionId}</strong></div>`
+                    : '';
+
                 return `
-                    <div class="rover-card">
-                        <div class="rover-header">
-                            <div class="rover-id">Rover ${rover.id}</div>
-                            <span class="status-badge status-${status}">${statusText}</span>
-                        </div>
-                        <div><strong>Endereço:</strong> ${rover.address}</div>
-                        <div class="capabilities">
+                    <div class="rover-item">
+                        <div class="rover-id">🤖 Rover #${rover.id}</div>
+                        ${statusBadge}
+                        <div style="margin-top: 10px;">
+                            <strong>Capabilities:</strong><br>
                             ${rover.capabilities.map(cap => 
-                                `<span class="capability-tag">${formatCapability(cap)}</span>`
+                                `<span class="badge">${cap.replace('CAP_', '')}</span>`
                             ).join('')}
                         </div>
+                        ${missionInfo}
                     </div>
                 `;
             }).join('');
         }
 
-        function displayMissions(missions) {
-            const container = document.getElementById('missionsList');
+        function updateMissions(data) {
+            const container = document.getElementById('missions-container');
             
-            if (missions.length === 0) {
-                container.innerHTML = '<div class="empty-state">Nenhuma missão atribuída</div>';
+            if (!data.missions || data.missions.length === 0) {
+                container.innerHTML = '<div class="status-card warning">No missions available</div>';
                 return;
             }
 
-            container.innerHTML = missions.map(mission => `
-                <div class="mission-card">
-                    <div class="mission-task">${formatTask(mission.task)}</div>
-                    <div class="mission-info">
-                        <div class="info-item">Rover: <span class="info-value">${mission.roverId || 'N/A'}</span></div>
-                        <div class="info-item">Duração: <span class="info-value">${mission.durationSeconds}s</span></div>
-                        <div class="info-item">Prioridade: <span class="info-value">${mission.priority}</span></div>
-                        <div class="info-item">Status: <span class="info-value">${mission.completed ? 'Concluída' : 'Em Progresso'}</span></div>
-                    </div>
-                    ${mission.progress !== undefined ? `
+            // Ordenar missões: IN_PROGRESS primeiro, depois PENDING, depois COMPLETED
+            const sortedMissions = [...data.missions].sort((a, b) => {
+                const order = { 'IN_PROGRESS': 0, 'PENDING': 1, 'COMPLETED': 2, 'FAILED': 3 };
+                return (order[a.status] || 99) - (order[b.status] || 99);
+            });
+
+            container.innerHTML = sortedMissions.map(mission => {
+                const progressBar = mission.status === 'IN_PROGRESS' || mission.status === 'COMPLETED'
+                    ? `
                         <div class="progress-bar">
-                            <div class="progress-fill" style="width: ${mission.progress}%"></div>
+                            <div class="progress-fill" style="width: ${mission.progress}%">
+                                ${mission.progress}%
+                            </div>
                         </div>
-                    ` : ''}
+                    ` : '';
+
+                const roverInfo = mission.roverId !== null 
+                    ? `<div>Assigned to: <strong>Rover #${mission.roverId}</strong></div>`
+                    : '';
+
+                const timeInfo = mission.elapsed 
+                    ? `<div>Elapsed: ${mission.elapsed}s / ${mission.duration}s</div>`
+                    : mission.actualDuration
+                    ? `<div>Completed in: ${mission.actualDuration}s</div>`
+                    : '';
+
+                return `
+                    <div class="mission-item">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <strong>Mission #${mission.id}</strong>
+                            <span class="mission-status ${mission.status}">${mission.status}</span>
+                        </div>
+                        <div class="mission-details">
+                            <div>Task: <strong>${mission.task.replace('TASK_', '')}</strong></div>
+                            <div>Priority: ${mission.priority} | Duration: ${mission.duration}s</div>
+                            ${roverInfo}
+                            ${timeInfo}
+                        </div>
+                        ${progressBar}
+                    </div>
+                `;
+            }).join('');
+
+            // Adicionar estatísticas de missões
+            if (data.stats) {
+                container.innerHTML += `
+                    <div class="status-card" style="margin-top: 15px;">
+                        <strong>Mission Stats:</strong> 
+                        ${data.stats.pending} Pending | 
+                        ${data.stats.inProgress} In Progress | 
+                        ${data.stats.completed} Completed
+                    </div>
+                `;
+            }
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('last-update').textContent = 
+                `Last update: ${now.toLocaleTimeString()}`;
+        }
+
+        function showError(message) {
+            const container = document.getElementById('error-container');
+            container.innerHTML = `
+                <div class="error-message">
+                    ⚠️ ${message}<br>
+                    <small>Make sure the API server is running on port 8080</small>
                 </div>
-            `).join('');
+            `;
         }
 
-        function updateStatusCards(status) {
-            document.getElementById('totalRovers').textContent = status.total_rovers || 0;
-            document.getElementById('activeRovers').textContent = status.active_rovers || 0;
-            document.getElementById('busyRovers').textContent = status.busy_rovers || 0;
-            document.getElementById('activeMissions').textContent = status.active_missions || 0;
+        function clearError() {
+            document.getElementById('error-container').innerHTML = '';
         }
 
-        function formatCapability(cap) {
-            const map = {
-                'CAP_CAMERA': 'Câmara',
-                'CAP_ANALYSIS_UNIT': 'Análise',
-                'CAP_WEATHER_SENSOR': 'Meteorologia'
-            };
-            return map[cap] || cap;
+        async function updateAll() {
+            try {
+                const [status, rovers, missions] = await Promise.all([
+                    fetchData('/status'),
+                    fetchData('/rovers'),
+                    fetchData('/missions')
+                ]);
+
+                updateSystemStats(status);
+                updateRovers(rovers);
+                updateMissions(missions);
+                updateTimestamp();
+                clearError();
+            } catch (error) {
+                showError('Failed to connect to Ground Control API');
+            }
         }
 
-        function formatTask(task) {
-            const map = {
-                'TASK_CAPTURE_IMAGES': 'Captura de Imagens',
-                'TASK_MAP_ZONE': 'Mapeamento de Zona',
-                'TASK_COLLECT_SAMPLE': 'Coleta de Amostras',
-                'TASK_WEATHER_ANALYSIS':'Análise Meteorológica'
-            };
-            return map[task] || task;
-        }
+        // Iniciar atualizações
+        updateAll();
+        setInterval(updateAll, UPDATE_INTERVAL);
+
+        console.log('%c🛰️ Ground Control Initialized', 'color: #00ff00; font-size: 20px; font-weight: bold;');
+        console.log('%cUpdating every 2 seconds...', 'color: #00cc00;');
     </script>
 </body>
 </html>

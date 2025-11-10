@@ -3,7 +3,6 @@ package mothership;
 import java.io.IOException;
 
 import common.MessageFormat.MessageType;
-import mothership.MothershipHandlers.AckHandler;
 import mothership.MothershipHandlers.CompleteHandler;
 import mothership.MothershipHandlers.ProgressHandler;
 import mothership.MothershipHandlers.RequestMissionHandler;
@@ -26,7 +25,7 @@ public class MothershipMain {
 
             // Registar handlers
             ctx.registerHandler(MessageType.MSG_REQUEST_MISSION, new RequestMissionHandler());
-            ctx.registerHandler(MessageType.MSG_ACK, new AckHandler());
+            // ctx.registerHandler(MessageType.MSG_ACK, new AckHandler());
             ctx.registerHandler(MessageType.MSG_MISSION_PROGRESS, new ProgressHandler());
             ctx.registerHandler(MessageType.MSG_MISSION_COMPLETE, new CompleteHandler());
 

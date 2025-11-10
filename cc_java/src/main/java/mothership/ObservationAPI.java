@@ -10,6 +10,8 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
+import mothership.MissionManager.MissionInfo;
+import mothership.MissionManager.MissionStatus;
 import mothership.RoverManager.RoverInfo;
 
 /**
@@ -79,10 +81,15 @@ public class ObservationAPI {
                 RoverInfo rover = rovers.get(i);
                 if (i > 0) json.append(",");
                 
+                // Encontrar missão atribuída ao rover
+                MissionInfo assignedMission = missionManager.findMissionByRover(rover.id);
+                int missionId = (assignedMission != null) ? assignedMission.id : -1;
+                
                 json.append("{");
                 json.append("\"id\":").append(rover.id).append(",");
                 json.append("\"registered\":").append(rover.registered).append(",");
                 json.append("\"waiting\":").append(rover.waiting).append(",");
+                json.append("\"currentMissionId\":").append(missionId).append(",");
                 json.append("\"capabilities\":[");
                 
                 for (int j = 0; j < rover.capabilities.size(); j++) {
@@ -102,7 +109,7 @@ public class ObservationAPI {
     }
     
     /**
-     * Handler para /api/missions - Lista missões atribuídas
+     * Handler para /api/missions - Lista todas as missões com progresso
      */
     class MissionsHandler implements HttpHandler {
         @Override
@@ -115,9 +122,9 @@ public class ObservationAPI {
             StringBuilder json = new StringBuilder();
             json.append("{\"missions\":[");
     
-            List<MissionManager.MissionInfo> missionList = missionManager.getAllMissions();
+            List<MissionInfo> missionList = missionManager.getAllMissions();
             boolean first = true;
-            for (MissionManager.MissionInfo mission : missionList) {
+            for (MissionInfo mission : missionList) {
                 if (!first) json.append(",");
                 first = false;
     
@@ -125,13 +132,59 @@ public class ObservationAPI {
                 json.append("\"id\":").append(mission.id).append(",");
                 json.append("\"task\":\"").append(mission.payload.task.name()).append("\",");
                 json.append("\"priority\":").append(mission.payload.priority).append(",");
-                json.append("\"status\":\"").append(mission.status).append("\",");
+                json.append("\"duration\":").append(mission.payload.durationSeconds).append(",");
+                json.append("\"status\":\"").append(mission.status.name()).append("\",");
                 json.append("\"progress\":").append(mission.progress).append(",");
-                json.append("\"roverId\":").append(mission.roverId >= 0 ? mission.roverId : "null");
+                json.append("\"assigned\":").append(mission.assigned).append(",");
+                
+                // Adicionar informação temporal
+                if (mission.startTime > 0) {
+                    json.append("\"startTime\":").append(mission.startTime).append(",");
+                    json.append("\"lastUpdate\":").append(mission.lastUpdate).append(",");
+                    
+                    if (mission.status == MissionStatus.COMPLETED && mission.endTime > 0) {
+                        long durationMs = mission.endTime - mission.startTime;
+                        json.append("\"completionTime\":").append(mission.endTime).append(",");
+                        json.append("\"actualDuration\":").append(durationMs / 1000).append(",");
+                    } else if (mission.status == MissionStatus.IN_PROGRESS) {
+                        long elapsedMs = System.currentTimeMillis() - mission.startTime;
+                        json.append("\"elapsed\":").append(elapsedMs / 1000).append(",");
+                    }
+                }
+                
+                // RoverId pode ser -1 se não atribuído ou já completado
+                json.append("\"roverId\":");
+                if (mission.roverId >= 0) {
+                    json.append(mission.roverId);
+                } else {
+                    json.append("null");
+                }
+                
                 json.append("}");
             }
     
-            json.append("]}");
+            json.append("],");
+            
+            // Estatísticas gerais
+            int pending = 0, inProgress = 0, completed = 0, failed = 0;
+            for (MissionInfo m : missionList) {
+                switch (m.status) {
+                    case PENDING: pending++; break;
+                    case IN_PROGRESS: inProgress++; break;
+                    case COMPLETED: completed++; break;
+                    case FAILED: failed++; break;
+                }
+            }
+            
+            json.append("\"stats\":{");
+            json.append("\"total\":").append(missionList.size()).append(",");
+            json.append("\"pending\":").append(pending).append(",");
+            json.append("\"inProgress\":").append(inProgress).append(",");
+            json.append("\"completed\":").append(completed).append(",");
+            json.append("\"failed\":").append(failed);
+            json.append("}");
+            
+            json.append("}");
     
             sendResponse(exchange, 200, json.toString());
         }
@@ -150,19 +203,44 @@ public class ObservationAPI {
             }
             
             List<RoverInfo> rovers = roverManager.getAllRovers();
+            List<MissionInfo> missions = missionManager.getAllMissions();
+            
             int activeRovers = 0;
             int waitingRovers = 0;
-            int activeMissions = 0;
+            int busyRovers = 0;
             
             for (RoverInfo rover : rovers) {
-                if (rover.registered) activeRovers++;
-                if (rover.waiting) waitingRovers++;
-                if (!rover.waiting && rover.registered) activeMissions++;
+                if (rover.registered) {
+                    activeRovers++;
+                    if (rover.waiting) {
+                        waitingRovers++;
+                    } else {
+                        busyRovers++;
+                    }
+                }
+            }
+            
+            int activeMissions = 0;
+            int completedMissions = 0;
+            int pendingMissions = 0;
+            
+            for (MissionInfo mission : missions) {
+                if (mission.status == MissionStatus.IN_PROGRESS) {
+                    activeMissions++;
+                } else if (mission.status == MissionStatus.COMPLETED) {
+                    completedMissions++;
+                } else if (mission.status == MissionStatus.PENDING) {
+                    pendingMissions++;
+                }
             }
             
             String json = String.format(
-                "{\"total_rovers\":%d,\"active_rovers\":%d,\"waiting_rovers\":%d,\"busy_rovers\":%d,\"active_missions\":%d}",
-                rovers.size(), activeRovers, waitingRovers, activeRovers - waitingRovers, activeMissions
+                "{\"total_rovers\":%d,\"active_rovers\":%d,\"waiting_rovers\":%d,\"busy_rovers\":%d," +
+                "\"total_missions\":%d,\"active_missions\":%d,\"completed_missions\":%d,\"pending_missions\":%d," +
+                "\"timestamp\":%d}",
+                rovers.size(), activeRovers, waitingRovers, busyRovers,
+                missions.size(), activeMissions, completedMissions, pendingMissions,
+                System.currentTimeMillis()
             );
             
             sendResponse(exchange, 200, json);

@@ -7,7 +7,6 @@ import java.util.List;
 
 import common.MessageFormat.Message;
 import common.MessageFormat.RoverCapability;
-import common.payloads.AckPayload;
 import common.payloads.MissionCompletePayload;
 import common.payloads.MissionProgressPayload;
 import common.payloads.RequestMissionPayload;
@@ -29,6 +28,8 @@ public class MothershipHandlers {
         public void handle(MothershipContext ctx, Message<RequestMissionPayload> msg, InetSocketAddress sender)
                 throws IOException {
 
+            System.out.println("[DEBUG] RequestMissionHandler: roverId=" + msg.roverId);
+            
             RequestMissionPayload payload = msg.payload;
             if (payload == null) {
                 System.err.println("[Nave-Mãe] Payload vazio na mensagem de RequestMission.");
@@ -66,52 +67,6 @@ public class MothershipHandlers {
     }
 
     /**
-     * Handler para ACKs
-     */
-    public static class AckHandler implements MessageHandler<AckPayload> {
-
-        @Override
-        public void handle(MothershipContext ctx, Message<AckPayload> msg, InetSocketAddress sender) {
-            AckPayload ack = msg.payload;
-            int roverId = msg.roverId;
-    
-            if (ack == null) {
-                System.err.println("[Nave-Mãe] ACK recebido sem payload (rover " + roverId + ")");
-                return;
-            }
-    
-            MissionManager missionManager = ctx.getMissionManager();
-    
-            switch (ack.refType) {
-                case MSG_ASSIGN_MISSION -> {
-                    MissionInfo mission = missionManager.findMissionByRover(roverId);
-                    if (mission != null && mission.status == MissionManager.MissionStatus.PENDING) {
-                        mission.status = MissionManager.MissionStatus.IN_PROGRESS;
-                        mission.startTime = System.currentTimeMillis();
-                        System.out.printf("[Nave-Mãe] Rover %d confirmou receção da missão %d.%n",
-                                roverId, mission.id);
-                    }
-                }
-    
-                case MSG_MISSION_PROGRESS -> {
-                    System.out.printf("[Nave-Mãe] Rover %d confirmou receção do progresso (msg #%d).%n",
-                            roverId, ack.refId);
-                }
-    
-                case MSG_MISSION_COMPLETE -> {
-                    System.out.printf("[Nave-Mãe] Rover %d confirmou receção da conclusão da missão (msg #%d).%n",
-                            roverId, ack.refId);
-                }
-    
-                default -> {
-                    System.out.printf("[Nave-Mãe] ACK genérico recebido do rover %d (tipo %s, id %d).%n",
-                            roverId, ack.refType, ack.refId);
-                }
-            }
-        }
-    }
-
-    /**
      * Handler para progresso de missão
      */
     public static class ProgressHandler implements MessageHandler<MissionProgressPayload> {
@@ -119,14 +74,10 @@ public class MothershipHandlers {
         public void handle(MothershipContext ctx, Message<MissionProgressPayload> msg, InetSocketAddress sender) {
             MissionProgressPayload progress = msg.payload;
             int roverId = msg.roverId;
-            MissionManager missionManager = ctx.getMissionManager();
-    
-            MissionInfo mission = missionManager.findMissionByRover(roverId);
-            if (mission != null) {
-                mission.updateProgress(progress.progressPercent);
-                System.out.printf("[Nave-Mãe] Rover %d - Missão %d: %d%%%n",
-                        roverId, mission.id, mission.progress);
-            }
+            
+            System.out.println("[DEBUG] ProgressHandler: roverId=" + roverId + ", progress=" + progress.progressPercent + "%");
+            
+            ctx.getMissionManager().updateMissionProgress(roverId, progress.progressPercent);
         }
     }
     
@@ -139,18 +90,23 @@ public class MothershipHandlers {
         public void handle(MothershipContext ctx, Message<MissionCompletePayload> msg, InetSocketAddress sender) {
             MissionCompletePayload complete = msg.payload;
             int roverId = msg.roverId;
-            MissionManager missionManager = ctx.getMissionManager();
-    
-            MissionInfo mission = missionManager.findMissionByRover(roverId);
+            
+            System.out.println("[DEBUG] CompleteHandler: roverId=" + roverId + ", summary=" + complete.summary);
+            
+            ctx.getMissionManager().updateMissionProgress(roverId, 100);
+            
+            MissionInfo mission = ctx.getMissionManager().findMissionByRover(roverId);
             if (mission != null) {
-                mission.updateProgress(100);
                 System.out.printf("[Nave-Mãe] Rover %d completou missão %d: %s%n",
                         roverId, mission.id, complete.summary);
+            } else {
+                System.out.println("[DEBUG] ERRO: Missão não encontrada para rover " + roverId);
             }
-    
+
             RoverInfo rover = ctx.getRoverManager().findRover(roverId);
             if (rover != null) {
                 rover.waiting = true;
+                System.out.println("[DEBUG] Rover " + roverId + " -> waiting = true");
             }
         }
     }

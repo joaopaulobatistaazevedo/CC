@@ -35,8 +35,9 @@ public class MissionManager {
     }
 
     public MissionInfo findMissionByRover(int roverId) {
+        // Retorna apenas a missão IN_PROGRESS do rover
         for (MissionInfo m : missions.values()) {
-            if (m.roverId == roverId) {
+            if (m.roverId == roverId && m.status == MissionStatus.IN_PROGRESS) {
                 return m;
             }
         }
@@ -48,8 +49,8 @@ public class MissionManager {
     }
 
     public List<MissionInfo> getAllMissions() {
-    return new ArrayList<>(missions.values());
-}
+        return new ArrayList<>(missions.values());
+    }
 
 
     /**
@@ -88,14 +89,27 @@ public class MissionManager {
             this.assigned = true;
             this.status = MissionStatus.IN_PROGRESS;
             this.startTime = System.currentTimeMillis();
+            this.progress = 0; // Reset progress
+            System.out.println("[DEBUG] Missão " + id + " -> assignTo rover " + roverId + ", status = IN_PROGRESS");
         }
 
         public void updateProgress(int progress) {
+            int oldProgress = this.progress;
+            MissionStatus oldStatus = this.status;
+            
             this.progress = progress;
             this.lastUpdate = System.currentTimeMillis();
-            if (progress >= 100) {
+            
+            System.out.println("[DEBUG] Missão " + id + " -> progress: " + oldProgress + "% → " + progress + "%");
+            
+            if (progress >= 100 && this.status == MissionStatus.IN_PROGRESS) {
                 this.status = MissionStatus.COMPLETED;
                 this.endTime = System.currentTimeMillis();
+                long duration = (endTime - startTime) / 1000;
+                System.out.println("[DEBUG] Missão " + id + " -> status: " + oldStatus + " → COMPLETED (duração: " + duration + "s)");
+                // Limpar roverId para que esta missão não seja mais encontrada por findMissionByRover
+                System.out.println("[DEBUG] Missão " + id + " -> rover " + this.roverId + " libertado");
+                this.roverId = -1;
             }
         }
     }
@@ -123,22 +137,31 @@ public class MissionManager {
         registerMission(new MissionInfo(5, new AssignMissionPayload(
                 MissionTask.TASK_CAPTURE_IMAGES, 10, 3,
                 new Coord(95, 45), new CaptureParams(3, 720), 1)));
+                
+        System.out.println("[DEBUG] " + missions.size() + " missões inicializadas com status PENDING");
     }
 
     /**
      * Atribui missão a um rover
      */
     public boolean assignMissionToRover(ProtocolContext protocol, RoverInfo rover) throws IOException {
-        if (!rover.waiting)
+        if (!rover.waiting) {
+            System.out.println("[DEBUG] Rover " + rover.id + " não está waiting (waiting=" + rover.waiting + ")");
             return false;
+        }
 
         for (MissionInfo mission : missions.values()) {
-            if (mission.assigned)
+            // Apenas considerar missões PENDING (não assigned ou já completas)
+            if (mission.status != MissionStatus.PENDING) {
+                System.out.println("[DEBUG] Missão " + mission.id + " ignorada (status=" + mission.status + ")");
                 continue;
+            }
 
             AssignMissionPayload payload = mission.payload;
-            if (!roverManager.meetsRequirements(rover, payload.task))
+            if (!roverManager.meetsRequirements(rover, payload.task)) {
+                System.out.println("[DEBUG] Rover " + rover.id + " não cumpre requisitos para missão " + mission.id + " (task=" + payload.task + ")");
                 continue;
+            }
 
             rover.lastSeqSent++;
             int seq = rover.lastSeqSent;
@@ -149,12 +172,15 @@ public class MissionManager {
                     seq,
                     payload);
 
+            System.out.println("[DEBUG] Tentando atribuir missão " + mission.id + " ao rover " + rover.id + "...");
+            
             if (protocol.reliableSend(msg, rover.addr, true)) {
                 System.out.println("[Nave-Mãe] Missão " + mission.id +
                         " atribuída ao Rover " + rover.id +
                         " (task " + payload.task + ", prioridade " + payload.priority + ")");
                 mission.assignTo(rover.id);
                 rover.waiting = false;
+                System.out.println("[DEBUG] Rover " + rover.id + " -> waiting = false");
                 return true;
             } else {
                 System.out.println("[Nave-Mãe] ERRO: Falha ao atribuir missão " +
@@ -171,12 +197,15 @@ public class MissionManager {
      * Atualiza o progresso de uma missão (ex: ao receber update do rover)
      */
     public void updateMissionProgress(int roverId, int progress) {
-        for (MissionInfo mission : missions.values()) {
-            if (mission.roverId == roverId && mission.status == MissionStatus.IN_PROGRESS) {
-                mission.updateProgress(progress);
-                System.out.println("[Nave-Mãe] Progresso da missão " + mission.id + ": " + progress + "%");
-                break;
-            }
+        System.out.println("[DEBUG] updateMissionProgress chamado: roverId=" + roverId + ", progress=" + progress + "%");
+        
+        MissionInfo mission = findMissionByRover(roverId);
+        if (mission != null) {
+            System.out.println("[DEBUG] Missão " + mission.id + " encontrada (status=" + mission.status + ", assigned=" + mission.assigned + ")");
+            mission.updateProgress(progress);
+            System.out.println("[Nave-Mãe] Progresso da missão " + mission.id + ": " + progress + "%");
+        } else {
+            System.out.println("[DEBUG] ERRO: Nenhuma missão IN_PROGRESS encontrada para rover " + roverId);
         }
     }
 
