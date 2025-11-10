@@ -11,6 +11,7 @@ import common.payloads.AckPayload;
 import common.payloads.MissionCompletePayload;
 import common.payloads.MissionProgressPayload;
 import common.payloads.RequestMissionPayload;
+import mothership.MissionManager.MissionInfo;
 import mothership.MothershipContext.MessageHandler;
 import mothership.RoverManager.RoverInfo;
 
@@ -71,7 +72,42 @@ public class MothershipHandlers {
 
         @Override
         public void handle(MothershipContext ctx, Message<AckPayload> msg, InetSocketAddress sender) {
-            
+            AckPayload ack = msg.payload;
+            int roverId = msg.roverId;
+    
+            if (ack == null) {
+                System.err.println("[Nave-Mãe] ACK recebido sem payload (rover " + roverId + ")");
+                return;
+            }
+    
+            MissionManager missionManager = ctx.getMissionManager();
+    
+            switch (ack.refType) {
+                case MSG_ASSIGN_MISSION -> {
+                    MissionInfo mission = missionManager.findMissionByRover(roverId);
+                    if (mission != null && mission.status == MissionManager.MissionStatus.PENDING) {
+                        mission.status = MissionManager.MissionStatus.IN_PROGRESS;
+                        mission.startTime = System.currentTimeMillis();
+                        System.out.printf("[Nave-Mãe] Rover %d confirmou receção da missão %d.%n",
+                                roverId, mission.id);
+                    }
+                }
+    
+                case MSG_MISSION_PROGRESS -> {
+                    System.out.printf("[Nave-Mãe] Rover %d confirmou receção do progresso (msg #%d).%n",
+                            roverId, ack.refId);
+                }
+    
+                case MSG_MISSION_COMPLETE -> {
+                    System.out.printf("[Nave-Mãe] Rover %d confirmou receção da conclusão da missão (msg #%d).%n",
+                            roverId, ack.refId);
+                }
+    
+                default -> {
+                    System.out.printf("[Nave-Mãe] ACK genérico recebido do rover %d (tipo %s, id %d).%n",
+                            roverId, ack.refType, ack.refId);
+                }
+            }
         }
     }
 
@@ -82,10 +118,18 @@ public class MothershipHandlers {
         @Override
         public void handle(MothershipContext ctx, Message<MissionProgressPayload> msg, InetSocketAddress sender) {
             MissionProgressPayload progress = msg.payload;
-            System.out.printf("[Nave-Mãe] Rover %d - Missão: %d%%%n",
-                    msg.roverId, progress.progressPercent);
+            int roverId = msg.roverId;
+            MissionManager missionManager = ctx.getMissionManager();
+    
+            MissionInfo mission = missionManager.findMissionByRover(roverId);
+            if (mission != null) {
+                mission.updateProgress(progress.progressPercent);
+                System.out.printf("[Nave-Mãe] Rover %d - Missão %d: %d%%%n",
+                        roverId, mission.id, mission.progress);
+            }
         }
     }
+    
 
     /**
      * Handler para conclusão de missão
@@ -94,13 +138,21 @@ public class MothershipHandlers {
         @Override
         public void handle(MothershipContext ctx, Message<MissionCompletePayload> msg, InetSocketAddress sender) {
             MissionCompletePayload complete = msg.payload;
-            System.out.printf("[Nave-Mãe] Rover %d completou missão: %s%n",
-                    msg.roverId,  complete.summary);
-
-            RoverInfo rover = ctx.getRoverManager().findRover(msg.roverId);
+            int roverId = msg.roverId;
+            MissionManager missionManager = ctx.getMissionManager();
+    
+            MissionInfo mission = missionManager.findMissionByRover(roverId);
+            if (mission != null) {
+                mission.updateProgress(100);
+                System.out.printf("[Nave-Mãe] Rover %d completou missão %d: %s%n",
+                        roverId, mission.id, complete.summary);
+            }
+    
+            RoverInfo rover = ctx.getRoverManager().findRover(roverId);
             if (rover != null) {
                 rover.waiting = true;
             }
         }
     }
+    
 }

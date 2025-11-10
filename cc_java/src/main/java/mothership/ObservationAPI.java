@@ -111,11 +111,32 @@ public class ObservationAPI {
                 sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
                 return;
             }
-            
-            String json = missionManager.getMissionsAsJson();
-            sendResponse(exchange, 200, json);
+    
+            StringBuilder json = new StringBuilder();
+            json.append("{\"missions\":[");
+    
+            List<MissionManager.MissionInfo> missionList = missionManager.getAllMissions();
+            boolean first = true;
+            for (MissionManager.MissionInfo mission : missionList) {
+                if (!first) json.append(",");
+                first = false;
+    
+                json.append("{");
+                json.append("\"id\":").append(mission.id).append(",");
+                json.append("\"task\":\"").append(mission.payload.task.name()).append("\",");
+                json.append("\"priority\":").append(mission.payload.priority).append(",");
+                json.append("\"status\":\"").append(mission.status).append("\",");
+                json.append("\"progress\":").append(mission.progress).append(",");
+                json.append("\"roverId\":").append(mission.roverId >= 0 ? mission.roverId : "null");
+                json.append("}");
+            }
+    
+            json.append("]}");
+    
+            sendResponse(exchange, 200, json.toString());
         }
     }
+    
     
     /**
      * Handler para /api/status - Status geral do sistema
