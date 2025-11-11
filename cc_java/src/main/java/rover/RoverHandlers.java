@@ -3,6 +3,8 @@ package rover;
 import java.io.IOException;
 
 import common.MessageFormat.Message;
+import common.parameters.CaptureParams;
+import common.parameters.SampleParams;
 import common.payloads.AssignMissionPayload;
 import rover.RoverContext.MessageHandler;
 
@@ -43,6 +45,43 @@ public class RoverHandlers {
             }
         }
 
+        private String generateSummary(RoverContext ctx, AssignMissionPayload assign) {
+            switch (assign.task) {
+                case TASK_CAPTURE_IMAGES -> {
+                    int numFotos = 0;
+                    if (assign.param instanceof CaptureParams) {
+                        numFotos = ((CaptureParams) assign.param).photoCount;
+                    }
+                    return String.format("Rover %d capturou %d imagens na área %s.",
+                            ctx.getRoverId(), numFotos, assign.location != null ? assign.location.toString() : "desconhecida");
+                        }
+                    
+                case TASK_MAP_ZONE -> {
+                    return String.format("Rover %d mapeou a zona %s.",
+                            ctx.getRoverId(), assign.location != null ? assign.location.toString() : "desconhecida");
+                        }
+                    
+                case TASK_COLLECT_SAMPLE -> {
+                    int numSamples = 0;
+                    if (assign.param instanceof SampleParams) {
+                        numSamples = ((SampleParams) assign.param).sampleCount;
+                    }
+                    return String.format("Rover %d recolheu %d amostras em %s.",
+                            ctx.getRoverId(), numSamples, assign.location != null ? assign.location.toString() : "desconhecida");
+                        }
+                    
+                case TASK_WEATHER_ANALYSIS -> {
+                    return String.format("Rover %d realizou análise meteorológica em %s.",
+                            ctx.getRoverId(), assign.location != null ? assign.location.toString() : "desconhecida");
+                        }
+                    
+                default -> {
+                    return String.format("Rover %d concluiu a missão (%s)!", ctx.getRoverId(), assign.task);
+                        }
+            }
+        }
+
+
         
         private void executeMission(RoverContext ctx, int missionId, AssignMissionPayload assign) throws IOException {
             System.out.println("[Rover " + ctx.getRoverId() + "] Executando missão " + missionId + "...");
@@ -75,7 +114,7 @@ public class RoverHandlers {
                 }
             }
 
-            String summary = String.format("Missão (%s) concluída!", assign.task);
+            String summary = generateSummary(ctx, assign);
             System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar complete: " + summary);
             if (!ctx.sendComplete(missionId, summary)) {
                 System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao enviar conclusão");
@@ -85,4 +124,10 @@ public class RoverHandlers {
             System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Missão " + missionId + " concluída!");
         }
     }
+
+
+
+
+    
+    
 }
