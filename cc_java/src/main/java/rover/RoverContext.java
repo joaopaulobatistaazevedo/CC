@@ -133,10 +133,10 @@ public class RoverContext {
     /**
      * Envia progresso de missão
      */
-    public boolean sendProgress(int seq, int percent) throws IOException {
+    public boolean sendProgress(int missionId, int percent) throws IOException {
         lastSeqSent++;
         MissionProgressPayload payload = new MissionProgressPayload(
-                roverId,
+                missionId,
                 percent,
                 RoverStatus.STATUS_BUSY);
 
@@ -152,10 +152,10 @@ public class RoverContext {
     /**
      * Envia conclusão de missão
      */
-    public boolean sendComplete(int seq, String summary) throws IOException {
+    public boolean sendComplete(int missionId, String summary) throws IOException {
         lastSeqSent++;
         MissionCompletePayload payload = new MissionCompletePayload(
-                roverId,
+                missionId,
                 0, // 0 = SUCCESS
                 summary);
 

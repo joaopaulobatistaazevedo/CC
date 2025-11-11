@@ -77,7 +77,7 @@ public class MothershipHandlers {
             
             System.out.println("[DEBUG] ProgressHandler: roverId=" + roverId + ", progress=" + progress.progressPercent + "%");
             
-            ctx.getMissionManager().updateMissionProgress(roverId, progress.progressPercent);
+            ctx.getMissionManager().updateMissionProgress(progress.missionId, progress.progressPercent);
         }
     }
     
@@ -93,12 +93,16 @@ public class MothershipHandlers {
             
             System.out.println("[DEBUG] CompleteHandler: roverId=" + roverId + ", summary=" + complete.summary);
             
-            ctx.getMissionManager().updateMissionProgress(roverId, 100);
+    
             
-            MissionInfo mission = ctx.getMissionManager().findMissionByRover(roverId);
+            MissionInfo mission = ctx.getMissionManager().findMissionById(complete.missionId);
+
+
+
             if (mission != null) {
                 System.out.printf("[Nave-Mãe] Rover %d completou missão %d: %s%n",
-                        roverId, mission.id, complete.summary);
+                        roverId, mission.payload.missionId, complete.summary);
+                        mission.updateProgress( 100);
             } else {
                 System.out.println("[DEBUG] ERRO: Missão não encontrada para rover " + roverId);
             }

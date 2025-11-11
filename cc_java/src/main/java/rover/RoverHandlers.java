@@ -22,7 +22,7 @@ public class RoverHandlers {
             }
 
             System.out.println("\n[Rover " + ctx.getRoverId() + "] ═══════════════════════════════");
-            System.out.println("[Rover " + ctx.getRoverId() + "] Missão recebida!");
+            System.out.println("[Rover " + ctx.getRoverId() + "] Missão " + assign.missionId + " recebida!");
             System.out.println("[Rover " + ctx.getRoverId() + "]   Task: " + assign.task);
             System.out.println("[Rover " + ctx.getRoverId() + "]   Duração: " + assign.durationSeconds + "s");
             System.out.println("[Rover " + ctx.getRoverId() + "]   Prioridade: " + assign.priority);
@@ -33,7 +33,7 @@ public class RoverHandlers {
             ctx.sendAck(msg.seq);
 
             // Executar missão
-            executeMission(ctx, msg.seq, assign);
+            executeMission(ctx, assign.missionId, assign);
 
             // Pedir nova missão
             System.out.println();
@@ -43,8 +43,9 @@ public class RoverHandlers {
             }
         }
 
-        private void executeMission(RoverContext ctx, int seq, AssignMissionPayload assign) throws IOException {
-            System.out.println("[Rover " + ctx.getRoverId() + "] Executando missão " + seq + "...");
+        
+        private void executeMission(RoverContext ctx, int missionId, AssignMissionPayload assign) throws IOException {
+            System.out.println("[Rover " + ctx.getRoverId() + "] Executando missão " + missionId + "...");
             
             int totalUpdates = assign.durationSeconds / assign.updateIntervalSeconds;
             if (totalUpdates == 0)
@@ -52,13 +53,13 @@ public class RoverHandlers {
 
             System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " totalUpdates=" + totalUpdates + 
                              " (duração=" + assign.durationSeconds + "s, intervalo=" + assign.updateIntervalSeconds + "s)");
-
+    
             for (int i = 0; i <= totalUpdates; i++) {
                 int percent = (i * 100) / totalUpdates;
                 System.out.printf("[Rover %d] Progresso: %d%%%n", ctx.getRoverId(), percent);
                 
                 System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar progresso: " + percent + "%");
-                if (!ctx.sendProgress(seq, percent)) {
+                if (!ctx.sendProgress(missionId, percent)) {
                     System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao enviar progresso");
                     return;
                 }
@@ -76,12 +77,12 @@ public class RoverHandlers {
 
             String summary = String.format("Missão (%s) concluída!", assign.task);
             System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar complete: " + summary);
-            if (!ctx.sendComplete(seq, summary)) {
+            if (!ctx.sendComplete(missionId, summary)) {
                 System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao enviar conclusão");
                 return;
             }
 
-            System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Missão " + seq + " concluída!");
+            System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Missão " + missionId + " concluída!");
         }
     }
 }

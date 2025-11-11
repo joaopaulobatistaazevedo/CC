@@ -11,6 +11,7 @@ import common.parameters.MissionParams;
 import common.parameters.SampleParams;
 
 public class AssignMissionPayload implements Payload {
+    public int missionId;
     public MissionTask task;
     public int durationSeconds;
     public int updateIntervalSeconds;
@@ -24,8 +25,10 @@ public class AssignMissionPayload implements Payload {
         this.priority = 0;
     }
 
-    public AssignMissionPayload(MissionTask task, int durationSeconds, int updateIntervalSeconds,
+    public AssignMissionPayload(int missionId, MissionTask task, int durationSeconds, int updateIntervalSeconds,
             Location location, MissionParams param, int priority) {
+
+        this.missionId = missionId;
         this.task = task;
         this.durationSeconds = durationSeconds;
         this.updateIntervalSeconds = updateIntervalSeconds;
@@ -36,6 +39,7 @@ public class AssignMissionPayload implements Payload {
 
     @Override
     public void serialize(ByteBuffer buffer) {
+        buffer.putInt(missionId);
         buffer.putInt(task.ordinal());
         buffer.putInt(durationSeconds);
         buffer.putInt(updateIntervalSeconds);
@@ -51,6 +55,7 @@ public class AssignMissionPayload implements Payload {
 
     @Override
     public void deserialize(ByteBuffer buffer) {
+        this.missionId = buffer.getInt();
         task = MissionTask.values()[buffer.getInt()];
         durationSeconds = buffer.getInt();
         updateIntervalSeconds = buffer.getInt();

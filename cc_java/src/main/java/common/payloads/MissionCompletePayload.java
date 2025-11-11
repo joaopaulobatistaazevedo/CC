@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
 public class MissionCompletePayload implements Payload {
+    public int missionId;
     public int result; // 0=SUCCESS, 1=FAIL
     public String summary;
 
@@ -13,13 +14,15 @@ public class MissionCompletePayload implements Payload {
         summary = "";
     }
 
-    public MissionCompletePayload(int roverId, int result, String summary) {
+    public MissionCompletePayload(int missionId, int result, String summary) {
+        this.missionId = missionId;
         this.result = result;
         this.summary = summary;
     }
 
     @Override
     public void serialize(ByteBuffer buffer) {
+        buffer.putInt(missionId); 
         buffer.putInt(result);
 
         byte[] summaryBytes = summary.getBytes(StandardCharsets.UTF_8);
@@ -34,6 +37,7 @@ public class MissionCompletePayload implements Payload {
 
     @Override
     public void deserialize(ByteBuffer buffer) {
+        this.missionId = buffer.getInt();
         result = buffer.getInt();
 
         byte[] summaryBytes = new byte[MAX_SUMMARY];

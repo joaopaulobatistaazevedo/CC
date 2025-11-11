@@ -25,7 +25,6 @@ public class MothershipMain {
 
             // Registar handlers
             ctx.registerHandler(MessageType.MSG_REQUEST_MISSION, new RequestMissionHandler());
-            // ctx.registerHandler(MessageType.MSG_ACK, new AckHandler());
             ctx.registerHandler(MessageType.MSG_MISSION_PROGRESS, new ProgressHandler());
             ctx.registerHandler(MessageType.MSG_MISSION_COMPLETE, new CompleteHandler());
 
@@ -36,9 +35,7 @@ public class MothershipMain {
             final ObservationAPI finalApi = api;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                 System.out.println("\n[Nave-Mãe] A encerrar...");
-                if (finalApi != null) {
-                    finalApi.stop();
-                }
+                finalApi.stop();
                 ctx.stop();
             }));
 

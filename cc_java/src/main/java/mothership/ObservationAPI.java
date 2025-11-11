@@ -82,8 +82,8 @@ public class ObservationAPI {
                 if (i > 0) json.append(",");
                 
                 // Encontrar missão atribuída ao rover
-                MissionInfo assignedMission = missionManager.findMissionByRover(rover.id);
-                int missionId = (assignedMission != null) ? assignedMission.id : -1;
+                MissionInfo assignedMission = missionManager.findActiveMissionByRover(rover.id);
+            int missionId = (assignedMission != null) ? assignedMission.payload.missionId: -1;
                 
                 json.append("{");
                 json.append("\"id\":").append(rover.id).append(",");
@@ -129,13 +129,13 @@ public class ObservationAPI {
                 first = false;
     
                 json.append("{");
-                json.append("\"id\":").append(mission.id).append(",");
+                json.append("\"id\":").append(mission.payload.missionId).append(",");
                 json.append("\"task\":\"").append(mission.payload.task.name()).append("\",");
                 json.append("\"priority\":").append(mission.payload.priority).append(",");
                 json.append("\"duration\":").append(mission.payload.durationSeconds).append(",");
                 json.append("\"status\":\"").append(mission.status.name()).append("\",");
                 json.append("\"progress\":").append(mission.progress).append(",");
-                json.append("\"assigned\":").append(mission.assigned).append(",");
+              
                 
                 // Adicionar informação temporal
                 if (mission.startTime > 0) {
@@ -152,7 +152,7 @@ public class ObservationAPI {
                     }
                 }
                 
-                // RoverId pode ser -1 se não atribuído ou já completado
+                // RoverId 
                 json.append("\"roverId\":");
                 if (mission.roverId >= 0) {
                     json.append(mission.roverId);
@@ -169,10 +169,10 @@ public class ObservationAPI {
             int pending = 0, inProgress = 0, completed = 0, failed = 0;
             for (MissionInfo m : missionList) {
                 switch (m.status) {
-                    case PENDING: pending++; break;
-                    case IN_PROGRESS: inProgress++; break;
-                    case COMPLETED: completed++; break;
-                    case FAILED: failed++; break;
+                    case PENDING -> pending++;
+                    case IN_PROGRESS -> inProgress++;
+                    case COMPLETED -> completed++;
+                    case FAILED -> failed++;
                 }
             }
             
@@ -225,12 +225,12 @@ public class ObservationAPI {
             int pendingMissions = 0;
             
             for (MissionInfo mission : missions) {
-                if (mission.status == MissionStatus.IN_PROGRESS) {
-                    activeMissions++;
-                } else if (mission.status == MissionStatus.COMPLETED) {
-                    completedMissions++;
-                } else if (mission.status == MissionStatus.PENDING) {
-                    pendingMissions++;
+                if (null != mission.status) switch (mission.status) {
+                    case IN_PROGRESS -> activeMissions++;
+                    case COMPLETED -> completedMissions++;
+                    case PENDING -> pendingMissions++;
+                    default -> {
+                    }
                 }
             }
             
@@ -259,8 +259,8 @@ public class ObservationAPI {
         byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
         exchange.sendResponseHeaders(statusCode, bytes.length);
         
-        OutputStream os = exchange.getResponseBody();
-        os.write(bytes);
-        os.close();
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
     }
 }
