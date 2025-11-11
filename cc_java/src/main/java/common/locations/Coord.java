@@ -1,6 +1,5 @@
 package common.locations;
 
-// Coordenada 2D
 import java.nio.ByteBuffer;
 
 public class Coord implements Location {
@@ -27,5 +26,11 @@ public class Coord implements Location {
     public void deserialize(ByteBuffer buffer) {
         x = buffer.getFloat();
         y = buffer.getFloat();
+    }
+
+    @Override
+    public String toString() {
+        // Exibe coordenadas com 2 casas decimais e separadas por vírgula
+        return String.format("(%.2f, %.2f)", x, y);
     }
 }

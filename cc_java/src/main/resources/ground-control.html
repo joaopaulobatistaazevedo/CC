@@ -233,6 +233,7 @@
         .mission-status.IN_PROGRESS {
             background: rgba(255, 170, 0, 0.3);
             color: #ffaa00;
+            animation: pulse 2s infinite;
         }
 
         .mission-status.COMPLETED {
@@ -249,6 +250,38 @@
             margin-top: 10px;
             font-size: 0.9em;
             color: #00cc00;
+        }
+
+        /* ✅ CORRIGIDO: Estilo para o summary */
+        .mission-summary {
+            margin-top: 12px;
+            padding: 10px;
+            background: rgba(0, 255, 0, 0.08);
+            border-left: 4px solid #00ff00;
+            border-radius: 4px;
+            font-style: italic;
+            color: #00ff00;
+            line-height: 1.4;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .mission-summary::before {
+            content: "📡 ";
+            margin-right: 5px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .debug-info {
+            margin-top: 8px;
+            padding: 8px;
+            background: rgba(255, 170, 0, 0.1);
+            border-left: 3px solid #ffaa00;
+            font-size: 0.8em;
+            color: #ffaa00;
         }
     </style>
 </head>
@@ -307,30 +340,27 @@
         }
 
         function updateSystemStats(data) {
+            const totalRovers = data.missions.filter(m => m.roverId !== null).length;
+            const activeRovers = new Set(data.missions.filter(m => m.status === 'IN_PROGRESS').map(m => m.roverId)).size;
+            const activeMissions = data.stats.inProgress;
+            const completedMissions = data.stats.completed;
+
             const container = document.getElementById('system-stats');
             container.innerHTML = `
                 <div class="stat-box">
-                    <div class="stat-value">${data.total_rovers}</div>
-                    <div class="stat-label">Total Rovers</div>
+                    <div class="stat-value">${data.stats.total}</div>
+                    <div class="stat-label">Total Missions</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-value">${data.active_rovers}</div>
-                    <div class="stat-label">Active</div>
+                    <div class="stat-value">${data.stats.pending}</div>
+                    <div class="stat-label">Pending</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-value">${data.waiting_rovers}</div>
-                    <div class="stat-label">Waiting</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-value">${data.busy_rovers}</div>
-                    <div class="stat-label">Busy</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-value">${data.active_missions}</div>
+                    <div class="stat-value">${activeMissions}</div>
                     <div class="stat-label">Active Missions</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-value">${data.completed_missions}</div>
+                    <div class="stat-value">${completedMissions}</div>
                     <div class="stat-label">Completed</div>
                 </div>
             `;
@@ -377,13 +407,25 @@
                 return;
             }
 
-            // Ordenar missões: IN_PROGRESS primeiro, depois PENDING, depois COMPLETED
+            // ✅ Debug no console
+            console.log('=== MISSIONS DATA ===');
+            console.log(data);
+
             const sortedMissions = [...data.missions].sort((a, b) => {
                 const order = { 'IN_PROGRESS': 0, 'PENDING': 1, 'COMPLETED': 2, 'FAILED': 3 };
                 return (order[a.status] || 99) - (order[b.status] || 99);
             });
 
             container.innerHTML = sortedMissions.map(mission => {
+                // ✅ Debug detalhado de cada missão
+                console.log(`Mission #${mission.id}:`, {
+                    status: mission.status,
+                    progress: mission.progress,
+                    currentSummary: mission.currentSummary,
+                    hasCurrentSummary: !!mission.currentSummary,
+                    summaryLength: mission.currentSummary ? mission.currentSummary.length : 0
+                });
+
                 const progressBar = mission.status === 'IN_PROGRESS' || mission.status === 'COMPLETED'
                     ? `
                         <div class="progress-bar">
@@ -402,6 +444,15 @@
                     : mission.actualDuration
                     ? `<div>Completed in: ${mission.actualDuration}s</div>`
                     : '';
+                
+                // ✅ CORRIGIDO: Mostrar summary ou debug info
+                let summaryInfo = '';
+                if (mission.currentSummary && mission.currentSummary.trim() !== '') {
+                    summaryInfo = `<div class="mission-summary">${mission.currentSummary}</div>`;
+                } else {
+                    // Debug visual para ver porque não tem summary
+                    summaryInfo = `<div class="debug-info">⚠️ No summary | Field exists: ${mission.hasOwnProperty('currentSummary')} | Value: "${mission.currentSummary}"</div>`;
+                }
 
                 return `
                     <div class="mission-item">
@@ -415,12 +466,12 @@
                             ${roverInfo}
                             ${timeInfo}
                         </div>
+                        ${summaryInfo}
                         ${progressBar}
                     </div>
                 `;
             }).join('');
 
-            // Adicionar estatísticas de missões
             if (data.stats) {
                 container.innerHTML += `
                     <div class="status-card" style="margin-top: 15px;">
@@ -477,6 +528,7 @@
 
         console.log('%c🛰️ Ground Control Initialized', 'color: #00ff00; font-size: 20px; font-weight: bold;');
         console.log('%cUpdating every 2 seconds...', 'color: #00cc00;');
+        console.log('%cCheck console for mission summary debug info', 'color: #ffaa00;');
     </script>
 </body>
 </html>

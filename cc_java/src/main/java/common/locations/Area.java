@@ -28,4 +28,10 @@ public class Area implements Location {
         p1.deserialize(buffer);
         p2.deserialize(buffer);
     }
+
+    @Override
+    public String toString() {
+        return String.format("[(%.2f, %.2f) → (%.2f, %.2f)]", 
+                p1.x, p1.y, p2.x, p2.y);
+    }
 }

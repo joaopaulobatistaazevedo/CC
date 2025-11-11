@@ -75,9 +75,18 @@ public class MothershipHandlers {
             MissionProgressPayload progress = msg.payload;
             int roverId = msg.roverId;
             
-            System.out.println("[DEBUG] ProgressHandler: roverId=" + roverId + ", progress=" + progress.progressPercent + "%");
+            System.out.println("[DEBUG] ProgressHandler: roverId=" + roverId + 
+                             ", progress=" + progress.progressPercent + "%" +
+                             ", summary='" + progress.summary + "'");
             
-            ctx.getMissionManager().updateMissionProgress(progress.missionId, progress.progressPercent);
+            // Exibir summary se disponível
+            String summaryInfo = "";
+            if (progress.summary != null && !progress.summary.isEmpty()) {
+                summaryInfo = " - " + progress.summary;
+                System.out.printf("[Nave-Mãe] Rover %d: %s%n", roverId, progress.summary);
+            }
+            
+            ctx.getMissionManager().updateMissionProgress(progress.missionId, progress.progressPercent, progress.summary);
         }
     }
     
@@ -91,18 +100,17 @@ public class MothershipHandlers {
             MissionCompletePayload complete = msg.payload;
             int roverId = msg.roverId;
             
-            System.out.println("[DEBUG] CompleteHandler: roverId=" + roverId + ", summary=" + complete.summary);
-            
-    
+            System.out.println("[DEBUG] CompleteHandler: roverId=" + roverId + 
+                             ", summary='" + complete.summary + "'");
             
             MissionInfo mission = ctx.getMissionManager().findMissionById(complete.missionId);
-
-
 
             if (mission != null) {
                 System.out.printf("[Nave-Mãe] Rover %d completou missão %d: %s%n",
                         roverId, mission.payload.missionId, complete.summary);
-                        mission.updateProgress( 100);
+                
+              
+                mission.updateProgress(100, complete.summary);
             } else {
                 System.out.println("[DEBUG] ERRO: Missão não encontrada para rover " + roverId);
             }

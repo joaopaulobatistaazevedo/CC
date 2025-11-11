@@ -135,6 +135,14 @@ public class ObservationAPI {
                 json.append("\"duration\":").append(mission.payload.durationSeconds).append(",");
                 json.append("\"status\":\"").append(mission.status.name()).append("\",");
                 json.append("\"progress\":").append(mission.progress).append(",");
+
+// Adicionar summary se disponível
+if (mission.currentSummary != null && !mission.currentSummary.isEmpty()) {
+    String escapedSummary = mission.currentSummary
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n");
+    json.append("\"currentSummary\":\"").append(escapedSummary).append("\",");
+}
               
                 
                 // Adicionar informação temporal
@@ -201,49 +209,80 @@ public class ObservationAPI {
                 sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
                 return;
             }
-            
-            List<RoverInfo> rovers = roverManager.getAllRovers();
-            List<MissionInfo> missions = missionManager.getAllMissions();
-            
-            int activeRovers = 0;
-            int waitingRovers = 0;
-            int busyRovers = 0;
-            
-            for (RoverInfo rover : rovers) {
-                if (rover.registered) {
-                    activeRovers++;
-                    if (rover.waiting) {
-                        waitingRovers++;
-                    } else {
-                        busyRovers++;
+        
+            StringBuilder json = new StringBuilder();
+            json.append("{\"missions\":[");
+        
+            List<MissionInfo> missionList = missionManager.getAllMissions();
+            boolean first = true;
+            for (MissionInfo mission : missionList) {
+                if (!first) json.append(",");
+                first = false;
+        
+                json.append("{");
+                json.append("\"id\":").append(mission.payload.missionId).append(",");
+                json.append("\"task\":\"").append(mission.payload.task.name()).append("\",");
+                json.append("\"priority\":").append(mission.payload.priority).append(",");
+                json.append("\"duration\":").append(mission.payload.durationSeconds).append(",");
+                json.append("\"status\":\"").append(mission.status.name()).append("\",");
+                json.append("\"progress\":").append(mission.progress).append(",");
+                
+                // Adicionar summary se disponível  ← NOVO
+                if (mission.currentSummary != null && !mission.currentSummary.isEmpty()) {
+                    String escapedSummary = mission.currentSummary.replace("\"", "\\\"").replace("\n", "\\n");
+                    json.append("\"currentSummary\":\"").append(escapedSummary).append("\",");
+                }
+                
+                // Adicionar informação temporal
+                if (mission.startTime > 0) {
+                    json.append("\"startTime\":").append(mission.startTime).append(",");
+                    json.append("\"lastUpdate\":").append(mission.lastUpdate).append(",");
+                    
+                    if (mission.status == MissionStatus.COMPLETED && mission.endTime > 0) {
+                        long durationMs = mission.endTime - mission.startTime;
+                        json.append("\"completionTime\":").append(mission.endTime).append(",");
+                        json.append("\"actualDuration\":").append(durationMs / 1000).append(",");
+                    } else if (mission.status == MissionStatus.IN_PROGRESS) {
+                        long elapsedMs = System.currentTimeMillis() - mission.startTime;
+                        json.append("\"elapsed\":").append(elapsedMs / 1000).append(",");
                     }
+                }
+                
+                // RoverId 
+                json.append("\"roverId\":");
+                if (mission.roverId >= 0) {
+                    json.append(mission.roverId);
+                } else {
+                    json.append("null");
+                }
+                
+                json.append("}");
+            }
+        
+            json.append("],");
+            
+            // Estatísticas gerais
+            int pending = 0, inProgress = 0, completed = 0, failed = 0;
+            for (MissionInfo m : missionList) {
+                switch (m.status) {
+                    case PENDING -> pending++;
+                    case IN_PROGRESS -> inProgress++;
+                    case COMPLETED -> completed++;
+                    case FAILED -> failed++;
                 }
             }
             
-            int activeMissions = 0;
-            int completedMissions = 0;
-            int pendingMissions = 0;
+            json.append("\"stats\":{");
+            json.append("\"total\":").append(missionList.size()).append(",");
+            json.append("\"pending\":").append(pending).append(",");
+            json.append("\"inProgress\":").append(inProgress).append(",");
+            json.append("\"completed\":").append(completed).append(",");
+            json.append("\"failed\":").append(failed);
+            json.append("}");
             
-            for (MissionInfo mission : missions) {
-                if (null != mission.status) switch (mission.status) {
-                    case IN_PROGRESS -> activeMissions++;
-                    case COMPLETED -> completedMissions++;
-                    case PENDING -> pendingMissions++;
-                    default -> {
-                    }
-                }
-            }
-            
-            String json = String.format(
-                "{\"total_rovers\":%d,\"active_rovers\":%d,\"waiting_rovers\":%d,\"busy_rovers\":%d," +
-                "\"total_missions\":%d,\"active_missions\":%d,\"completed_missions\":%d,\"pending_missions\":%d," +
-                "\"timestamp\":%d}",
-                rovers.size(), activeRovers, waitingRovers, busyRovers,
-                missions.size(), activeMissions, completedMissions, pendingMissions,
-                System.currentTimeMillis()
-            );
-            
-            sendResponse(exchange, 200, json);
+            json.append("}");
+        
+            sendResponse(exchange, 200, json.toString());
         }
     }
     

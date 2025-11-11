@@ -162,14 +162,14 @@ public class MissionManager {
     /**
      * Atualiza o progresso de uma missão (ex: ao receber update do rover)
      */
-    public synchronized void updateMissionProgress(int missionId, int progress) {
-        
+    public synchronized void updateMissionProgress(int missionId, int progress, String summary) {
+    
         MissionInfo mission = missions.get(missionId);
-
+    
         if (mission != null) {
             System.out.println("[DEBUG] updateMissionProgress chamado: roverId=" + mission.roverId + ", progress=" + progress + "%");
             System.out.println("[DEBUG] Missão " + mission.payload.missionId + " encontrada (status=" + mission.status + ", assigned=" + mission.assigned + ")");
-            mission.updateProgress(progress);
+            mission.updateProgress(progress, summary);
             System.out.println("[Nave-Mãe] Progresso da missão " + mission.payload.missionId + ": " + progress + "%");
         } else {
             System.out.println("[DEBUG] ERRO: Nenhuma missão IN_PROGRESS encontrada");
@@ -177,55 +177,60 @@ public class MissionManager {
     }
 
 
-    /**
-     * Estrutura da missão (dados + estado)
-     */
-    public static class MissionInfo {
-        // Dados imutáveis
-        public final AssignMissionPayload payload; 
+   /**
+ * Estrutura da missão (dados + estado)
+ */
+public static class MissionInfo {
+    // Dados imutáveis
+    public final AssignMissionPayload payload; 
 
-        // Estado dinâmico
-        public boolean assigned = false;
-        public int roverId = -1;
-        public MissionStatus status = MissionStatus.PENDING;
-        public int progress = 0;
-        public long startTime = 0;
-        public long endTime = 0;
-        public long lastUpdate = 0;
+    // Estado dinâmico
+    public boolean assigned = false;
+    public int roverId = -1;
+    public MissionStatus status = MissionStatus.PENDING;
+    public int progress = 0;
+    public String currentSummary = "";  // ← NOVO CAMPO
+    public long startTime = 0;
+    public long endTime = 0;
+    public long lastUpdate = 0;
 
-        public MissionInfo( AssignMissionPayload payload) {
-            
-            this.payload = payload;
-        }
+    public MissionInfo(AssignMissionPayload payload) {
+        this.payload = payload;
+    }
 
-        public synchronized void assignTo(int roverId) {
-            this.roverId = roverId;
+    public synchronized void assignTo(int roverId) {
+        this.roverId = roverId;
+        this.assigned = true;
+        this.status = MissionStatus.IN_PROGRESS;
+        this.startTime = System.currentTimeMillis();
+        this.progress = 0;
+        this.currentSummary = "";  // ← INICIALIZAR
+        System.out.println("[DEBUG] Missão " + payload.missionId + " -> assignTo rover " + roverId + ", status = IN_PROGRESS");
+    }
 
-            this.assigned = true;
-            this.status = MissionStatus.IN_PROGRESS;
-            this.startTime = System.currentTimeMillis();
-            this.progress = 0; // Reset progress
-            System.out.println("[DEBUG] Missão " + payload.missionId + " -> assignTo rover " + roverId + ", status = IN_PROGRESS");
-        }
-
-        public synchronized void updateProgress(int progress) {
-            int oldProgress = this.progress;
-            MissionStatus oldStatus = this.status;
-            
-            this.progress = progress;
-            this.lastUpdate = System.currentTimeMillis();
-            
-            System.out.println("[DEBUG] Missão " + payload.missionId + " -> progress: " + oldProgress + "% → " + progress + "%");
-            
-            if (progress >= 100 && this.status == MissionStatus.IN_PROGRESS) {
-                this.status = MissionStatus.COMPLETED;
-                this.endTime = System.currentTimeMillis();
-                long duration = (endTime - startTime) / 1000;
-                System.out.println("[DEBUG] Missão " + payload.missionId + " -> status: " + oldStatus + " → COMPLETED (duração: " + duration + "s)");
-                // Limpar roverId para que esta missão não seja mais encontrada por findMissionByRover
-                System.out.println("[DEBUG] Missão " + payload.missionId + " -> rover " + this.roverId + " libertado");
-            }
+    public synchronized void updateProgress(int progress, String summary) {  // ← NOVO PARÂMETRO
+        int oldProgress = this.progress;
+        MissionStatus oldStatus = this.status;
+        
+        this.progress = progress;
+        this.currentSummary = summary != null ? summary : "";  // ← GUARDAR SUMMARY
+        this.lastUpdate = System.currentTimeMillis();
+        
+        System.out.println("[DEBUG] Missão " + payload.missionId + " -> progress: " + oldProgress + "% → " + progress + "%");
+        
+        if (progress >= 100 && this.status == MissionStatus.IN_PROGRESS) {
+            this.status = MissionStatus.COMPLETED;
+            this.endTime = System.currentTimeMillis();
+            long duration = (endTime - startTime) / 1000;
+            System.out.println("[DEBUG] Missão " + payload.missionId + " -> status: " + oldStatus + " → COMPLETED (duração: " + duration + "s)");
+            System.out.println("[DEBUG] Missão " + payload.missionId + " -> rover " + this.roverId + " libertado");
         }
     }
+    
+    // Manter versão sem summary para compatibilidade
+    public synchronized void updateProgress(int progress) {
+        updateProgress(progress, "");
+    }
+}
 
 }

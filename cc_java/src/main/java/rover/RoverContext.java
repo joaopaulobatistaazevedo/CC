@@ -133,19 +133,20 @@ public class RoverContext {
     /**
      * Envia progresso de missão
      */
-    public boolean sendProgress(int missionId, int percent) throws IOException {
+    public boolean sendProgress(int missionId, int percent, String summary) throws IOException {
         lastSeqSent++;
         MissionProgressPayload payload = new MissionProgressPayload(
                 missionId,
                 percent,
-                RoverStatus.STATUS_BUSY);
-
+                RoverStatus.STATUS_BUSY,
+                summary);
+    
         Message<MissionProgressPayload> msg = new Message<>(
                 MessageType.MSG_MISSION_PROGRESS,
                 roverId,
                 lastSeqSent,
                 payload);
-
+    
         return protocol.reliableSend(msg, mothershipAddr, false);
     }
 
