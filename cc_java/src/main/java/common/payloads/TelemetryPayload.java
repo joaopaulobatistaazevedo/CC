@@ -41,4 +41,15 @@ public class TelemetryPayload implements Payload {
         speed = buffer.getFloat();
         moving = buffer.get() != 0;
     }
+
+    @Override
+    public String toString() {
+        return "TelemetryPayload{ \n" +
+                "position=" + position +
+                ",\n status=" + status +
+                ",\n battery=" + battery +
+                ",\n speed=" + speed +
+                ",\n moving=" + moving +
+                "\n}";
+    }
 }

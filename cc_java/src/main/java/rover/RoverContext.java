@@ -11,12 +11,10 @@ import common.MessageFormat.Message;
 import common.MessageFormat.MessageType;
 import common.MessageFormat.RoverCapability;
 import common.MessageFormat.RoverStatus;
-import common.payloads.AckPayload;
-import common.payloads.MissionCompletePayload;
-import common.payloads.MissionProgressPayload;
-import common.payloads.Payload;
-import common.payloads.RequestMissionPayload;
+import common.locations.Coord;
+import common.payloads.*;
 import protocol.ProtocolContext;
+import protocol.ProtocoloTSClient;
 import transport.Transport;
 import transport.Transport.ReceivedMessage;
 import transport.UdpTransport;
@@ -30,13 +28,15 @@ public class RoverContext {
     private final int roverId;
     public List<RoverCapability> capabilities;
     private final ProtocolContext protocol;
+    private final TelemetryState telemetryState;
+    private final TelemetryStream telemetryStream;
     private final InetSocketAddress mothershipAddr;
     private final Map<MessageType, MessageHandler<? extends Payload>> handlers;
     private boolean running;
     private int lastSeqFromServer;
     private int lastSeqSent;
-    
-    
+
+
 //     private long lastHeartbeatTime = System.currentTimeMillis();
 // private static final int HEARTBEAT_TIMEOUT = 10000; // 10 segundos
 
@@ -60,9 +60,13 @@ public class RoverContext {
 
         Transport transport = new UdpTransport();
         transport.init(roverPort);
-
         this.protocol = new ProtocolContext(transport, 10, 5);
+
+        this.telemetryState = new TelemetryState();
         this.mothershipAddr = new InetSocketAddress(mothershipIp, mothershipPort);
+        ProtocoloTSClient protoTS = new ProtocoloTSClient(roverId, mothershipAddr);
+        this.telemetryStream = new TelemetryStream(roverId, telemetryState, protoTS);
+        this.telemetryStream.start();
     }
 
     public int getRoverId() {
@@ -99,7 +103,7 @@ public class RoverContext {
         Message<RequestMissionPayload> msg = new Message<>(
                 MessageType.MSG_REQUEST_MISSION,
                 roverId,
-                lastSeqSent, 
+                lastSeqSent,
                 payload);
 
         boolean success = protocol.reliableSend(msg, mothershipAddr, true);
@@ -140,13 +144,13 @@ public class RoverContext {
                 percent,
                 RoverStatus.STATUS_BUSY,
                 summary);
-    
+
         Message<MissionProgressPayload> msg = new Message<>(
                 MessageType.MSG_MISSION_PROGRESS,
                 roverId,
                 lastSeqSent,
                 payload);
-    
+
         return protocol.reliableSend(msg, mothershipAddr, false);
     }
 
@@ -168,6 +172,23 @@ public class RoverContext {
 
         return protocol.reliableSend(msg, mothershipAddr, true);
     }
+
+    public void updateTelemetryState(Coord pos,
+                                     RoverStatus status,
+                                     float battery,
+                                     float speed,
+                                     boolean moving) {
+        telemetryState.update(pos, status, battery, speed, moving);
+    }
+
+    public void setPosition(Coord pos) {
+        telemetryState.setPosition(pos);
+    }
+
+    public void setStatus(RoverStatus status) {
+        telemetryState.setStatus(status);
+    }
+
 
     /**
      * Loop principal do rover
@@ -192,8 +213,6 @@ public class RoverContext {
         while (running) {
             ReceivedMessage received = protocol.receive(-1);
 
-
-
             if (received == null)
                 continue;
 
@@ -208,7 +227,7 @@ public class RoverContext {
 
             if (received.message.type != MessageType.MSG_ACK) {
 
-                
+
                 if (received.message.seq <= lastSeqFromServer) {
                     System.out.println("[Rover " + roverId + "] Mensagem duplicada ou fora de ordem (seq=" + received.message.seq + ")");
                     sendAck(received.message.seq); // confirma recepção mesmo assim
@@ -240,6 +259,7 @@ public class RoverContext {
     public void stop() {
         running = false;
         protocol.close();
+        telemetryStream.stop();
         System.out.println("[Rover " + roverId + "] Encerrado");
     }
 

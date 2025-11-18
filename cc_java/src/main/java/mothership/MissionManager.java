@@ -111,6 +111,10 @@ public class MissionManager {
      * Atribui missão a um rover
      */
     public boolean assignMissionToRover(ProtocolContext protocol, RoverInfo rover) throws IOException {
+        if (!rover.registered) {
+            System.out.println("[DEBUG] Rover não registado, mas inicializado por TCP.");
+            return false;
+        }
         if (!rover.waiting) {
             System.out.println("[DEBUG] Rover " + rover.id + " não está waiting (waiting=" + rover.waiting + ")");
             return false;

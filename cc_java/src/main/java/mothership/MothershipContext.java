@@ -22,6 +22,7 @@ public class MothershipContext {
     private final ProtocolContext protocol; // protocolo de comunicação
     private final RoverManager roverManager; // gestor de rovers
     private final MissionManager missionManager; // gestor de missões
+    private final TelemetryManager telemetryManager;
 
     private final Map<MessageType, MessageHandler<? extends Payload>> handlers; // map de handlers
     private boolean running; // flag de execução
@@ -41,6 +42,10 @@ public class MothershipContext {
         // Criar gestores
         this.roverManager = new RoverManager();
         this.missionManager = new MissionManager(roverManager);
+
+        // Cria e inicia o gestor da telemetria
+        // que refere ao roverManager com as infos que le do TCP
+        this.telemetryManager = new TelemetryManager(port, roverManager);
     }
 
     public ProtocolContext getProtocol() {

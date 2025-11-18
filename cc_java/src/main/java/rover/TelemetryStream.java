@@ -5,7 +5,9 @@ import protocol.ProtocoloTSClient;
 
 import java.io.IOException;
 
-public class TelemetryClient {
+// Encarregue de enviar a telemetria a partir do protocolo, com uma thread dedicada
+// O transporte aqui é "emprestado", existe independente em context
+public class TelemetryStream {
 
     private static final int TELEM_RATE_MS = 1000;
 
@@ -16,7 +18,7 @@ public class TelemetryClient {
     private Thread thread;
     private volatile boolean running = false;
 
-    public TelemetryClient(int roverId,
+    public TelemetryStream(int roverId,
                            TelemetryState state,
                            ProtocoloTSClient proto) {
         this.roverId = roverId;
@@ -24,6 +26,7 @@ public class TelemetryClient {
         this.proto = proto;
     }
 
+    // envia a telemetria em paralelo a execução de context
     public void start() throws IOException {
         proto.start(); // TCP connect + handshake
         running = true;

@@ -13,6 +13,7 @@ import rover.RoverHandlers.AssignMissionHandler;
  */
 public class RoverMain {
     private static final int MAX_CAPS = 5;
+    private static final int NAVE_MAE_PORT = 5001;
 
     public static void main(String[] args) {
         if (args.length < 3) {
@@ -72,7 +73,7 @@ public class RoverMain {
                     caps,
                     caps.size(),
                     "127.0.0.1", // IP da nave-mãe
-                    5000 // Porta da nave-mãe
+                    NAVE_MAE_PORT // Porta da nave-mãe
             );
 
             // Registar handlers
