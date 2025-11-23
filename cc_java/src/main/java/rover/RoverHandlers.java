@@ -3,6 +3,9 @@ package rover;
 import java.io.IOException;
 
 import common.MessageFormat.Message;
+import common.MessageFormat.RoverStatus;
+import common.locations.Area;
+import common.locations.Coord;
 import common.parameters.CaptureParams;
 import common.parameters.SampleParams;
 import common.payloads.AssignMissionPayload;
@@ -30,19 +33,58 @@ public class RoverHandlers {
             System.out.println("[Rover " + ctx.getRoverId() + "]   Prioridade: " + assign.priority);
             System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════\n");
 
-            // Confirmar receção
+            // ✅ Cancelar timeout de espera se estava esperando
+            ctx.setWaitingForMission(false);
+
+            // Confirmar recepção
             System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar ACK para seq=" + msg.seq);
             ctx.sendAck(msg.seq);
 
             // Executar missão
             executeMission(ctx, assign.missionId, assign);
 
-            // Pedir nova missão
-            System.out.println();
-            System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " a pedir nova missão");
-            if (!ctx.sendRequestMission()) {
-                System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao pedir nova missão");
+            // ✅ CORREÇÃO: Apenas pedir nova missão e configurar timeout
+            requestNewMissionWithTimeout(ctx);
+        }
+
+        /**
+         * Pede nova missão e configura um timeout para voltar à base se não receber resposta
+         */
+        private void requestNewMissionWithTimeout(RoverContext ctx) throws IOException {
+            System.out.println("[Rover " + ctx.getRoverId() + "] ⏳ Pedindo nova missão...");
+            
+            ctx.sendRequestMission();
+            
+            // ✅ Configurar flag e timestamp - o loop principal vai verificar o timeout
+            ctx.setWaitingForMission(true);
+            ctx.setMissionRequestTime(System.currentTimeMillis());
+        }
+
+        /**
+         * Chamado pelo loop principal quando timeout expira
+         */
+        public static void handleMissionTimeout(RoverContext ctx) throws IOException {
+            System.out.println("[Rover " + ctx.getRoverId() + "] ⏱️ Timeout - sem missões disponíveis");
+            
+            Coord currentPos = ctx.getTelemetryState().getPosition();
+            Coord base = new Coord(0, 0);
+            
+            // Voltar à base se não estiver lá
+            if (!currentPos.equals(base)) {
+                System.out.println("[Rover " + ctx.getRoverId() + "] 🏠 Retornando à base...");
+                travelToLocation(ctx, currentPos, base);
+                ctx.setPosition(base);
+                ctx.setStatus(RoverStatus.STATUS_READY);
+                ctx.updateTelemetryState(base, RoverStatus.STATUS_READY,
+                                        ctx.getTelemetryState().getBattery(), 0.0f, false);
+                System.out.println("[Rover " + ctx.getRoverId() + "] ✓ De volta à base");
+            } else {
+                System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Já estou na base");
             }
+            
+            // ✅ NÃO pedir novamente - apenas aguardar passivamente
+            ctx.setWaitingForMission(false);
+            System.out.println("[Rover " + ctx.getRoverId() + "] 💤 Aguardando atribuição de missão pela Mothership...");
         }
 
         /**
@@ -172,9 +214,100 @@ public class RoverHandlers {
             }
         }
 
+        private Coord getTargetPosition(AssignMissionPayload assign) {
+            if (assign.location instanceof Coord) {
+                return (Coord) assign.location;
+            } else if (assign.location instanceof Area) {
+                Area area = (Area) assign.location;
+                return new Coord(
+                    (area.p1.x + area.p2.x) / 2,
+                    (area.p1.y + area.p2.y) / 2
+                );
+            }
+            return new Coord(0, 0);
+        }
+
+        private static void travelToLocation(RoverContext ctx, Coord start, Coord end) throws IOException {
+            float dx = end.x - start.x;
+            float dy = end.y - start.y;
+            float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        
+            if (distance < 1.0f) return;
+        
+            System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════════");
+            System.out.printf("[Rover %d] INICIANDO VIAGEM%n", ctx.getRoverId());
+            System.out.printf("[Rover %d] Distância: %.1f metros%n", ctx.getRoverId(), distance);
+            System.out.printf("[Rover %d] De (%.0f, %.0f) → (%.0f, %.0f)%n",  
+                    ctx.getRoverId(), start.x, start.y, end.x, end.y);
+            System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════════\n");
+        
+            float speed = 5.0f;
+            long travelTimeMs = (long) ((distance / speed) * 1000);
+            long startTime = System.currentTimeMillis();
+            long endTime = startTime + travelTimeMs;
+        
+            int lastLoggedPercent = -1;
+        
+            while (System.currentTimeMillis() < endTime) {
+                long now = System.currentTimeMillis();
+                float progress = Math.min(1.0f, (now - startTime) / (float) travelTimeMs);
+        
+                Coord currentPos = new Coord(
+                    start.x + dx * progress,  
+                    start.y + dy * progress
+                );
+        
+                float currentBattery = ctx.getTelemetryState().getBattery();
+        
+                ctx.updateTelemetryState(
+                    currentPos,
+                    RoverStatus.STATUS_TRAVELING,
+                    currentBattery,
+                    speed,
+                    true
+                );
+        
+                int progressPercent = (int)(progress * 100);
+                if (progressPercent % 10 == 0 && progressPercent != lastLoggedPercent) {
+                    System.out.printf("[Rover %d] 📍 (%.0f, %.0f) - %d%% concluído%n",  
+                            ctx.getRoverId(), currentPos.x, currentPos.y, progressPercent);
+                    lastLoggedPercent = progressPercent;
+                }
+        
+                try {
+                    Thread.sleep(100);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        
+            ctx.setPosition(end);
+            ctx.updateTelemetryState(end, RoverStatus.STATUS_READY,
+                                    ctx.getTelemetryState().getBattery(), 0.0f, false);
+            
+            System.out.printf("\n[Rover %d] ✓ Chegou ao destino (%.0f, %.0f)%n\n",  
+                    ctx.getRoverId(), end.x, end.y);
+        }
+
         private void executeMission(RoverContext ctx, int missionId, AssignMissionPayload assign) throws IOException {
+            Coord startPos = ctx.getTelemetryState().getPosition();
+            Coord targetPos = getTargetPosition(assign);
+        
+            System.out.println("[Rover " + ctx.getRoverId() + "] Posição atual: " + startPos);
+            System.out.println("[Rover " + ctx.getRoverId() + "] Destino: " + targetPos);
+        
+            if (!startPos.equals(targetPos)) {
+                travelToLocation(ctx, startPos, targetPos);
+                ctx.setPosition(targetPos); 
+            } else {
+                System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Já estou no local da missão!");
+            }
+            
             System.out.println("[Rover " + ctx.getRoverId() + "] Executando missão " + missionId + "...");
             
+            ctx.setStatus(RoverStatus.STATUS_BUSY);
+
             int totalUpdates = assign.durationSeconds / assign.updateIntervalSeconds;
             if (totalUpdates == 0)
                 totalUpdates = 1;

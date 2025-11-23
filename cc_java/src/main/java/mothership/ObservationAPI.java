@@ -10,6 +10,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
+import common.payloads.TelemetryPayload;
 import mothership.MissionManager.MissionInfo;
 import mothership.MissionManager.MissionStatus;
 import mothership.RoverManager.RoverInfo;
@@ -36,6 +37,7 @@ public class ObservationAPI {
         server.createContext("/api/rovers", new RoversHandler());
         server.createContext("/api/missions", new MissionsHandler());
         server.createContext("/api/status", new StatusHandler());
+        server.createContext("/api/telemetry", new TelemetryHandler()); // ← NOVO
         
         server.setExecutor(null);
     }
@@ -51,6 +53,7 @@ public class ObservationAPI {
         System.out.println("║    GET http://localhost:" + port + "/api/rovers                ║");
         System.out.println("║    GET http://localhost:" + port + "/api/missions              ║");
         System.out.println("║    GET http://localhost:" + port + "/api/status                ║");
+        System.out.println("║    GET http://localhost:" + port + "/api/telemetry             ║");
         System.out.println("║                                                        ║");
         System.out.println("║  Abra o Ground Control em:                             ║");
         System.out.println("║    ground-control.html                                 ║");
@@ -60,6 +63,33 @@ public class ObservationAPI {
     public void stop() {
         server.stop(0);
         System.out.println("[API] Servidor HTTP encerrado");
+    }
+    
+    /**
+     * Helper para serializar TelemetryPayload para JSON
+     */
+    private String telemetryToJson(TelemetryPayload t) {
+        if (t == null) return "null";
+        
+        StringBuilder json = new StringBuilder();
+        json.append("{");
+        json.append("\"position\":{");
+        json.append("\"x\":").append(t.position.x).append(",");
+        json.append("\"y\":").append(t.position.y);
+        json.append("},");
+        json.append("\"speed\":").append(t.speed).append(",");
+        json.append("\"distanceTraveled\":").append(t.distanceTraveled).append(",");
+        json.append("\"battery\":").append(t.battery).append(",");
+        json.append("\"consumption\":").append(t.consumption).append(",");
+        json.append("\"temperature\":").append(t.temperature).append(",");
+        json.append("\"pressure\":").append(t.pressure).append(",");
+        json.append("\"radiation\":").append(t.radiation).append(",");
+        json.append("\"status\":\"").append(t.status != null ? t.status.name() : "UNKNOWN").append("\",");
+        json.append("\"timestamp\":").append(t.timestamp).append(",");
+        json.append("\"uptime\":").append(t.uptime);
+        json.append("}");
+        
+        return json.toString();
     }
     
     /**
@@ -83,22 +113,62 @@ public class ObservationAPI {
                 
                 // Encontrar missão atribuída ao rover
                 MissionInfo assignedMission = missionManager.findActiveMissionByRover(rover.id);
-            int missionId = (assignedMission != null) ? assignedMission.payload.missionId: -1;
+                int missionId = (assignedMission != null) ? assignedMission.payload.missionId : -1;
                 
                 json.append("{");
                 json.append("\"id\":").append(rover.id).append(",");
                 json.append("\"registered\":").append(rover.registered).append(",");
                 json.append("\"waiting\":").append(rover.waiting).append(",");
                 json.append("\"currentMissionId\":").append(missionId).append(",");
-                json.append("\"capabilities\":[");
                 
+                // Capacidades
+                json.append("\"capabilities\":[");
                 for (int j = 0; j < rover.capabilities.size(); j++) {
                     if (j > 0) json.append(",");
                     json.append("\"").append(rover.capabilities.get(j).name()).append("\"");
                 }
-                
                 json.append("],");
-                json.append("\"address\":\"").append(rover.addr).append("\"");
+                
+                json.append("\"address\":\"").append(rover.addr).append("\",");
+                
+                // ← NOVO: Incluir telemetria
+                json.append("\"telemetry\":");
+                json.append(telemetryToJson(rover.lastTelemetry));
+                
+                json.append("}");
+            }
+            
+            json.append("]}");
+            
+            sendResponse(exchange, 200, json.toString());
+        }
+    }
+    
+    /**
+     * Handler para /api/telemetry - Telemetria de todos os rovers
+     */
+    class TelemetryHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
+                return;
+            }
+            
+            StringBuilder json = new StringBuilder();
+            json.append("{\"telemetry\":[");
+            
+            List<RoverInfo> rovers = roverManager.getAllRovers();
+            boolean first = true;
+            
+            for (RoverInfo rover : rovers) {
+                if (!first) json.append(",");
+                first = false;
+                
+                json.append("{");
+                json.append("\"roverId\":").append(rover.id).append(",");
+                json.append("\"data\":");
+                json.append(telemetryToJson(rover.lastTelemetry));
                 json.append("}");
             }
             
@@ -136,14 +206,13 @@ public class ObservationAPI {
                 json.append("\"status\":\"").append(mission.status.name()).append("\",");
                 json.append("\"progress\":").append(mission.progress).append(",");
 
-// Adicionar summary se disponível
-if (mission.currentSummary != null && !mission.currentSummary.isEmpty()) {
-    String escapedSummary = mission.currentSummary
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n");
-    json.append("\"currentSummary\":\"").append(escapedSummary).append("\",");
-}
-              
+                // Adicionar summary se disponível
+                if (mission.currentSummary != null && !mission.currentSummary.isEmpty()) {
+                    String escapedSummary = mission.currentSummary
+                        .replace("\"", "\\\"")
+                        .replace("\n", "\\n");
+                    json.append("\"currentSummary\":\"").append(escapedSummary).append("\",");
+                }
                 
                 // Adicionar informação temporal
                 if (mission.startTime > 0) {
@@ -198,7 +267,6 @@ if (mission.currentSummary != null && !mission.currentSummary.isEmpty()) {
         }
     }
     
-    
     /**
      * Handler para /api/status - Status geral do sistema
      */
@@ -227,7 +295,7 @@ if (mission.currentSummary != null && !mission.currentSummary.isEmpty()) {
                 json.append("\"status\":\"").append(mission.status.name()).append("\",");
                 json.append("\"progress\":").append(mission.progress).append(",");
                 
-                // Adicionar summary se disponível  ← NOVO
+                // Adicionar summary se disponível
                 if (mission.currentSummary != null && !mission.currentSummary.isEmpty()) {
                     String escapedSummary = mission.currentSummary.replace("\"", "\\\"").replace("\n", "\\n");
                     json.append("\"currentSummary\":\"").append(escapedSummary).append("\",");

@@ -12,7 +12,7 @@ import mothership.MothershipHandlers.RequestMissionHandler;
  */
 public class MothershipMain {
 
-    private static final int NAVE_PORT = 5001; // no mac o ControlCenter ja me usa a port 5000
+    private static final int NAVE_PORT = 5001;
     private static final int API_PORT = 8080;
     private static final int ACK_TIMEOUT = 10;
     private static final int MAX_RETRIES = 5;

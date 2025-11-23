@@ -1,9 +1,9 @@
 package rover;
 
+import java.io.IOException;
+
 import common.payloads.TelemetryPayload;
 import protocol.ProtocoloTSClient;
-
-import java.io.IOException;
 
 // Encarregue de enviar a telemetria a partir do protocolo, com uma thread dedicada
 // O transporte aqui é "emprestado", existe independente em context
@@ -42,15 +42,18 @@ public class TelemetryStream {
                 proto.sendTelemetry(payload);
                 Thread.sleep(TELEM_RATE_MS);
             } catch (IOException e) {
-                System.err.println("[TelemetryClient] Error sending telemetry for rover "
-                        + roverId + ": " + e.getMessage());
-                // aqui podes decidir se sais ou continuas
+                System.err.println("[TelemetryClient] Connection lost for rover " 
+                + roverId + ": " + e.getMessage());
+            System.err.println("[TelemetryClient] Telemetry stream terminated.");
+            break; // Para o loop
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+                System.out.println("[TelemetryClient] Interrupted for rover " + roverId);
                 break;
             }
         }
         proto.close();
+        System.out.println("[TelemetryClient] Stopped for rover " + roverId);
     }
 
     public void stop() {

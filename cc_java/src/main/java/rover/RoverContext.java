@@ -12,13 +12,16 @@ import common.MessageFormat.MessageType;
 import common.MessageFormat.RoverCapability;
 import common.MessageFormat.RoverStatus;
 import common.locations.Coord;
-import common.payloads.*;
+import common.payloads.AckPayload;
+import common.payloads.MissionCompletePayload;
+import common.payloads.MissionProgressPayload;
+import common.payloads.Payload;
+import common.payloads.RequestMissionPayload;
 import protocol.ProtocolContext;
 import protocol.ProtocoloTSClient;
 import transport.Transport;
 import transport.Transport.ReceivedMessage;
 import transport.UdpTransport;
-
 
 /**
  * Contexto principal do Rover
@@ -36,11 +39,10 @@ public class RoverContext {
     private int lastSeqFromServer;
     private int lastSeqSent;
 
-
-//     private long lastHeartbeatTime = System.currentTimeMillis();
-// private static final int HEARTBEAT_TIMEOUT = 10000; // 10 segundos
-
-
+    // ✅ Controle de timeout para pedidos de missão
+    private volatile boolean waitingForMission = false;
+    private volatile long missionRequestTime = 0;
+    private static final long MISSION_TIMEOUT_MS = 30000; // 30 segundos
 
     public RoverContext(int roverId, int roverPort, List<RoverCapability> capabilitiesArray, int capCount,
             String mothershipIp, int mothershipPort) throws IOException {
@@ -54,9 +56,8 @@ public class RoverContext {
         this.handlers = new HashMap<>();
         this.running = true;
 
-
-        this.lastSeqFromServer = 0; // última seq recebida do servidor
-        this.lastSeqSent = 0;    // última seq enviada ao servidor
+        this.lastSeqFromServer = 0;
+        this.lastSeqSent = 0;
 
         Transport transport = new UdpTransport();
         transport.init(roverPort);
@@ -85,6 +86,28 @@ public class RoverContext {
         return mothershipAddr;
     }
 
+    public TelemetryState getTelemetryState() {
+        return telemetryState;
+    }
+
+    // ✅ NOVOS MÉTODOS para controle de timeout
+    public void setWaitingForMission(boolean waiting) {
+        this.waitingForMission = waiting;
+    }
+
+    public void setMissionRequestTime(long time) {
+        this.missionRequestTime = time;
+    }
+
+    public boolean isWaitingForMission() {
+        return waitingForMission;
+    }
+
+    public boolean hasMissionTimedOut() {
+        if (!waitingForMission) return false;
+        return (System.currentTimeMillis() - missionRequestTime) > MISSION_TIMEOUT_MS;
+    }
+
     /**
      * Registra um handler para um tipo de mensagem
      */
@@ -96,7 +119,7 @@ public class RoverContext {
      * Envia pedido de missão
      */
     public boolean sendRequestMission() throws IOException {
-        RequestMissionPayload payload = new RequestMissionPayload(RoverStatus.STATUS_READY,capabilities);
+        RequestMissionPayload payload = new RequestMissionPayload(RoverStatus.STATUS_READY, capabilities);
 
         lastSeqSent++;
 
@@ -161,7 +184,7 @@ public class RoverContext {
         lastSeqSent++;
         MissionCompletePayload payload = new MissionCompletePayload(
                 missionId,
-                0, // 0 = SUCCESS
+                0,
                 summary);
 
         Message<MissionCompletePayload> msg = new Message<>(
@@ -173,14 +196,6 @@ public class RoverContext {
         return protocol.reliableSend(msg, mothershipAddr, true);
     }
 
-    public void updateTelemetryState(Coord pos,
-                                     RoverStatus status,
-                                     float battery,
-                                     float speed,
-                                     boolean moving) {
-        telemetryState.update(pos, status, battery, speed, moving);
-    }
-
     public void setPosition(Coord pos) {
         telemetryState.setPosition(pos);
     }
@@ -188,7 +203,6 @@ public class RoverContext {
     public void setStatus(RoverStatus status) {
         telemetryState.setStatus(status);
     }
-
 
     /**
      * Loop principal do rover
@@ -205,32 +219,33 @@ public class RoverContext {
             return;
         }
 
-
         System.out.println("[Rover " + roverId + "] Aguardando missões...\n");
 
-        // startHeartbeatMonitor();
+        // ✅ Configurar timeout inicial
+        setWaitingForMission(true);
+        setMissionRequestTime(System.currentTimeMillis());
 
         while (running) {
-            ReceivedMessage received = protocol.receive(-1);
+            // ✅ Verificar timeout ANTES de receive (com timeout curto)
+            if (hasMissionTimedOut()) {
+                RoverHandlers.AssignMissionHandler.handleMissionTimeout(this);
+            }
 
-            if (received == null)
+            // ✅ Usar timeout curto (1s) para verificar timeout regularmente
+            ReceivedMessage received = protocol.receive(1000);
+
+            if (received == null) {
                 continue;
+            }
 
             if (!received.sender.equals(mothershipAddr)) {
                 continue;
             }
 
-            // if (received.message.type == MessageType.MSG_HEARTBEAT) {
-            //     lastHeartbeatTime = System.currentTimeMillis(); // atualiza heartbeat
-            //     continue; // ignora resto do processamento
-            // }
-
             if (received.message.type != MessageType.MSG_ACK) {
-
-
                 if (received.message.seq <= lastSeqFromServer) {
                     System.out.println("[Rover " + roverId + "] Mensagem duplicada ou fora de ordem (seq=" + received.message.seq + ")");
-                    sendAck(received.message.seq); // confirma recepção mesmo assim
+                    sendAck(received.message.seq);
                     continue;
                 }
                 lastSeqFromServer = received.message.seq;
@@ -253,6 +268,10 @@ public class RoverContext {
         }
     }
 
+    public void updateTelemetryState(Coord pos, RoverStatus status, float battery, float speed, boolean moving) {
+        telemetryState.update(pos, status, battery, speed, moving);
+    }
+
     /**
      * Para o rover
      */
@@ -266,24 +285,4 @@ public class RoverContext {
     public interface MessageHandler<T extends Payload> {
         void handle(RoverContext ctx, Message<T> msg) throws IOException;
     }
-
-
-    /** Thread que desliga o rover se não receber nada há muito tempo */
-    // private void startHeartbeatMonitor() {
-    //     new Thread(() -> {
-    //         while (running) {
-    //             long agora = System.currentTimeMillis();
-    //             if (agora - lastHeartbeatTime > 15000) { // 15 segundos sem contacto
-    //                 System.err.println("[Rover " + roverId + "] Ligação perdida com a Nave-Mãe! A desligar...");
-    //                 protocol.close(); // fecha sockets
-    //                 Runtime.getRuntime().halt(1);
-    //                 break;
-    //             }
-
-    //             try {
-    //                 Thread.sleep(2000); // verifica a cada 2s
-    //             } catch (InterruptedException ignored) {}
-    //         }
-    //     }).start();
-    // }
 }

@@ -1,11 +1,11 @@
 package protocol;
 
-import common.payloads.TelemetryPayload;
-import transport.TCPClient;
-
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
+
+import common.payloads.TelemetryPayload;
+import transport.TCPClient;
 
 public class ProtocoloTSClient {
     private final int roverId;
@@ -30,10 +30,16 @@ public class ProtocoloTSClient {
 
     // envia TelemetryPayload serializado
     public void sendTelemetry(TelemetryPayload msg) throws IOException {
-        // Aqui usas o mesmo formato que o servidor espera
-        ByteBuffer bb = ByteBuffer.allocate(32); // ou TelemetryPayload.BYTES, se tiveres
+        // Coord(8) + floats(7*4=28) + int(4) + longs(2*8=16) = ~56 bytes
+        ByteBuffer bb = ByteBuffer.allocate(128); // Margem de segurança
         msg.serialize(bb);
-        transport.send(bb.array());
+        
+        // Enviar apenas os bytes escritos
+        byte[] data = new byte[bb.position()];
+        bb.flip();
+        bb.get(data);
+        
+        transport.send(data);
     }
 
     public void close() {

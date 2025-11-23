@@ -72,7 +72,7 @@ public class RoverManager {
         RoverInfo r = findRover(roverId);
         if (r != null) {
             r.lastTelemetry = payload;
-            System.out.println("Rover " + roverId + " Telemetry:\n" + r.lastTelemetry);
+            // System.out.println("Rover " + roverId + " Telemetry:\n" + r.lastTelemetry);
         }
     }
 
