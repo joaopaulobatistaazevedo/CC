@@ -71,6 +71,7 @@
             align-items: center;
             justify-content: center;
             font-size: 1.5rem;
+            font-weight: bold;
         }
 
         .mission-info {
@@ -110,12 +111,6 @@
             height: 8px;
             border-radius: 50%;
             background: var(--success);
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.7; transform: scale(1.1); }
         }
 
         .timestamp {
@@ -159,14 +154,6 @@
             display: flex;
             align-items: center;
             gap: 0.5rem;
-        }
-
-        .card-icon {
-            width: 20px;
-            height: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
         }
 
         .stats-grid {
@@ -250,9 +237,9 @@
         }
 
         .badge-waiting {
-            background: rgba(245, 158, 11, 0.2);
-            color: var(--warning);
-            border: 1px solid var(--warning);
+            background: rgba(148, 163, 184, 0.2);
+            color: var(--text-secondary);
+            border: 1px solid var(--text-secondary);
         }
 
         .badge-busy {
@@ -271,7 +258,6 @@
             background: rgba(14, 165, 233, 0.2);
             color: var(--primary);
             border: 1px solid var(--primary);
-            animation: pulse 2s infinite;
         }
 
         .telemetry-grid {
@@ -310,6 +296,151 @@
 
         .missions-section {
             grid-column: span 4;
+        }
+
+        .logs-section {
+            grid-column: span 12;
+            max-height: 400px;
+        }
+
+        .logs-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logs-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .log-filter {
+            padding: 0.375rem 0.75rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .log-filter:hover {
+            border-color: var(--primary);
+        }
+
+        .log-filter.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .btn-clear {
+            padding: 0.375rem 0.75rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-clear:hover {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: white;
+        }
+
+        .logs-container {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.75rem;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+        }
+
+        .log-entry {
+            padding: 0.5rem;
+            border-left: 3px solid transparent;
+            margin-bottom: 0.25rem;
+            border-radius: 2px;
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-start;
+        }
+
+        .log-entry:hover {
+            background: var(--bg-secondary);
+        }
+
+        .log-timestamp {
+            color: var(--text-secondary);
+            white-space: nowrap;
+            font-size: 0.8rem;
+        }
+
+        .log-level {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            padding: 0.125rem 0.375rem;
+            border-radius: 3px;
+            white-space: nowrap;
+        }
+
+        .log-message {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .log-entry.INFO {
+            border-left-color: var(--primary);
+        }
+
+        .log-entry.INFO .log-level {
+            background: rgba(14, 165, 233, 0.2);
+            color: var(--primary);
+        }
+
+        .log-entry.SUCCESS {
+            border-left-color: var(--success);
+        }
+
+        .log-entry.SUCCESS .log-level {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .log-entry.WARNING {
+            border-left-color: var(--warning);
+        }
+
+        .log-entry.WARNING .log-level {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .log-entry.ERROR {
+            border-left-color: var(--danger);
+        }
+
+        .log-entry.ERROR .log-level {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .log-entry.SYSTEM {
+            border-left-color: var(--secondary);
+        }
+
+        .log-entry.SYSTEM .log-level {
+            background: rgba(139, 92, 246, 0.2);
+            color: var(--secondary);
         }
 
         .mission-card {
@@ -353,7 +484,6 @@
         .mission-status.IN_PROGRESS {
             background: rgba(245, 158, 11, 0.2);
             color: var(--warning);
-            animation: pulse 2s infinite;
         }
 
         .mission-status.COMPLETED {
@@ -430,17 +560,6 @@
             color: var(--text-secondary);
         }
 
-        .loading::after {
-            content: '...';
-            animation: dots 1.5s steps(4, end) infinite;
-        }
-
-        @keyframes dots {
-            0%, 20% { content: '.'; }
-            40% { content: '..'; }
-            60%, 100% { content: '...'; }
-        }
-
         .error-banner {
             background: rgba(239, 68, 68, 0.1);
             border: 1px solid var(--danger);
@@ -508,7 +627,7 @@
     <div class="topbar">
         <div class="topbar-left">
             <div class="logo">
-                <div class="logo-icon">🛰️</div>
+                <div class="logo-icon">GC</div>
                 <div class="mission-info">
                     <div class="mission-title">GROUND CONTROL</div>
                     <div class="mission-name">Mars Rover Operations</div>
@@ -549,25 +668,40 @@
 
             <div class="card rovers-section">
                 <div class="card-header">
-                    <div class="card-title">
-                        <span class="card-icon">🤖</span>
-                        Active Rovers
-                    </div>
+                    <div class="card-title">Active Rovers</div>
                 </div>
                 <div id="rovers-container">
-                    <div class="loading">Loading rover telemetry</div>
+                    <div class="loading">Loading rover telemetry...</div>
                 </div>
             </div>
 
             <div class="card missions-section">
                 <div class="card-header">
-                    <div class="card-title">
-                        <span class="card-icon">📋</span>
-                        Mission Queue
-                    </div>
+                    <div class="card-title">Mission Queue</div>
                 </div>
                 <div id="missions-container">
-                    <div class="loading">Loading missions</div>
+                    <div class="loading">Loading missions...</div>
+                </div>
+            </div>
+
+            <div class="card logs-section">
+                <div class="card-header logs-header">
+                    <div class="card-title">System Logs</div>
+                    <div class="logs-controls">
+                        <button class="log-filter active" data-filter="ALL">ALL</button>
+                        <button class="log-filter" data-filter="INFO">INFO</button>
+                        <button class="log-filter" data-filter="SUCCESS">SUCCESS</button>
+                        <button class="log-filter" data-filter="WARNING">WARNING</button>
+                        <button class="log-filter" data-filter="ERROR">ERROR</button>
+                        <button class="btn-clear" onclick="clearLogs()">CLEAR</button>
+                    </div>
+                </div>
+                <div class="logs-container" id="logs-container">
+                    <div class="log-entry SYSTEM">
+                        <span class="log-timestamp">--:--:--</span>
+                        <span class="log-level">SYSTEM</span>
+                        <span class="log-message">Ground Control initialized. Waiting for data...</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -576,6 +710,66 @@
     <script>
         const API_URL = 'http://localhost:8080/api';
         const UPDATE_INTERVAL = 1000;
+        const MAX_LOGS = 100;
+
+        let logs = [];
+        let currentFilter = 'ALL';
+        let lastRoverStates = {};
+        let lastMissionStates = {};
+
+        function addLog(level, message) {
+            const timestamp = new Date().toLocaleTimeString('en-US', { hour12: false });
+            logs.unshift({ timestamp, level, message });
+            
+            if (logs.length > MAX_LOGS) {
+                logs = logs.slice(0, MAX_LOGS);
+            }
+            
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('logs-container');
+            const filtered = currentFilter === 'ALL' 
+                ? logs 
+                : logs.filter(log => log.level === currentFilter);
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="log-entry SYSTEM">
+                        <span class="log-timestamp">--:--:--</span>
+                        <span class="log-level">SYSTEM</span>
+                        <span class="log-message">No logs to display</span>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(log => `
+                <div class="log-entry ${log.level}">
+                    <span class="log-timestamp">${log.timestamp}</span>
+                    <span class="log-level">${log.level}</span>
+                    <span class="log-message">${log.message}</span>
+                </div>
+            `).join('');
+        }
+
+        function clearLogs() {
+            logs = [];
+            addLog('SYSTEM', 'Logs cleared');
+        }
+
+        // Log filter buttons
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.log-filter').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.log-filter').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentFilter = e.target.dataset.filter;
+                    renderLogs();
+                });
+            });
+        });
 
         async function fetchData(endpoint) {
             const response = await fetch(`${API_URL}${endpoint}`);
@@ -601,6 +795,37 @@
             return 'low';
         }
 
+        function getRoverStatus(rover, telemetry, mission) {
+            // PRIORIDADE: status físico do rover (da telemetria)
+            if (telemetry && telemetry.status) {
+                if (telemetry.status === 'STATUS_TRAVELING') {
+                    return { badge: 'badge-traveling', text: 'TRAVELING' };
+                }
+                if (telemetry.status === 'STATUS_BUSY') {
+                    return { badge: 'badge-busy', text: 'BUSY' };
+                }
+                if (telemetry.status === 'STATUS_READY') {
+                    // Se está READY mas tem missão atribuída, está waiting
+                    if (mission) {
+                        return { badge: 'badge-waiting', text: 'ASSIGNED' };
+                    }
+                    // Se está READY e waiting=true, está à espera de missão
+                    if (rover.waiting) {
+                        return { badge: 'badge-waiting', text: 'WAITING' };
+                    }
+                    // Caso contrário está ready
+                    return { badge: 'badge-ready', text: 'READY' };
+                }
+            }
+            
+            // Fallback: usar rover.waiting se não temos telemetria
+            if (rover.waiting) {
+                return { badge: 'badge-waiting', text: 'WAITING' };
+            }
+            
+            return { badge: 'badge-ready', text: 'READY' };
+        }
+
         const roverPositions = {};
 
         function updateRovers(roversData, missionsData) {
@@ -611,6 +836,50 @@
                 return;
             }
 
+            // Detect rover status changes
+            roversData.rovers.forEach(rover => {
+                const mission = missionsData.missions.find(m => 
+                    m.roverId === rover.id && (m.status === 'ASSIGNED' || m.status === 'IN_PROGRESS')
+                );
+                
+                const telemetry = rover.telemetry;
+                const status = getRoverStatus(rover, telemetry, mission);
+                const lastState = lastRoverStates[rover.id];
+
+                if (!lastState) {
+                    addLog('INFO', `Rover #${rover.id} connected to Ground Control`);
+                } else {
+                    // Status change
+                    if (lastState.status !== status.text) {
+                        const logLevel = status.text === 'BUSY' ? 'WARNING' : 
+                                       status.text === 'READY' ? 'SUCCESS' : 'INFO';
+                        addLog(logLevel, `Rover #${rover.id} status changed: ${lastState.status} → ${status.text}`);
+                    }
+
+                    // Battery warnings
+                    if (telemetry && lastState.battery) {
+                        if (telemetry.battery < 20 && lastState.battery >= 20) {
+                            addLog('ERROR', `Rover #${rover.id} CRITICAL battery level: ${telemetry.battery.toFixed(1)}%`);
+                        } else if (telemetry.battery < 40 && lastState.battery >= 40) {
+                            addLog('WARNING', `Rover #${rover.id} low battery: ${telemetry.battery.toFixed(1)}%`);
+                        }
+                    }
+
+                    // Mission assignment
+                    if (!lastState.missionId && mission) {
+                        addLog('INFO', `Rover #${rover.id} assigned to Mission #${mission.id}`);
+                    } else if (lastState.missionId && !mission) {
+                        addLog('SUCCESS', `Rover #${rover.id} completed mission, now available`);
+                    }
+                }
+
+                lastRoverStates[rover.id] = {
+                    status: status.text,
+                    battery: telemetry ? telemetry.battery : 0,
+                    missionId: mission ? mission.id : null
+                };
+            });
+
             container.innerHTML = roversData.rovers.map(rover => {
                 const mission = missionsData.missions.find(m => 
                     m.roverId === rover.id && (m.status === 'ASSIGNED' || m.status === 'IN_PROGRESS')
@@ -619,7 +888,7 @@
                 const telemetry = rover.telemetry || {
                     battery: 0, temperature: 0, speed: 0, distanceTraveled: 0,
                     consumption: 0, pressure: 0, radiation: 0,
-                    position: { x: 0, y: 0 }, uptime: 0, status: 'STATUS_READY'
+                    position: { x: 0, y: 0 }, uptime: 0, status: null
                 };
 
                 const prevPos = roverPositions[rover.id] || { x: telemetry.position.x, y: telemetry.position.y };
@@ -627,21 +896,12 @@
                 const smoothY = prevPos.y + (telemetry.position.y - prevPos.y) * 0.3;
                 roverPositions[rover.id] = { x: smoothX, y: smoothY };
 
-                let statusBadge;
-                //   PRIORIDADE: Status físico do rover (telemetria) vem PRIMEIRO
-                if (telemetry.status === 'STATUS_TRAVELING') {
-                    statusBadge = '<span class="badge badge-traveling">🚗 Traveling</span>';
-                } else if (telemetry.status === 'STATUS_BUSY') {
-                    statusBadge = '<span class="badge badge-busy">🔧 Busy</span>';
-                } else if (rover.waiting) {
-                    statusBadge = '<span class="badge badge-waiting">⏳ Waiting</span>';
-                } else {
-                    statusBadge = '<span class="badge badge-ready">  Ready</span>';
-                }
+                const status = getRoverStatus(rover, telemetry, mission);
+                const statusBadge = `<span class="badge ${status.badge}">${status.text}</span>`;
 
                 const noData = !rover.telemetry;
                 const telemetryDisplay = noData 
-                    ? '<div style="text-align: center; padding: 2rem; color: var(--text-secondary);">⚠️ No telemetry data available</div>'
+                    ? '<div style="text-align: center; padding: 2rem; color: var(--text-secondary);">No telemetry data available</div>'
                     : `
                         <div class="telemetry-grid">
                             <div class="telemetry-item">
@@ -685,7 +945,7 @@
                                 <div class="telemetry-value">(${smoothX.toFixed(1)}, ${smoothY.toFixed(1)})</div>
                             </div>
                             <div class="telemetry-item">
-                                <div class="telemetry-label">Status</div>
+                                <div class="telemetry-label">Physical Status</div>
                                 <div class="telemetry-value" style="font-size: 0.875rem;">
                                     ${telemetry.status ? telemetry.status.replace('STATUS_', '') : 'UNKNOWN'}
                                 </div>
@@ -700,7 +960,7 @@
                 return `
                     <div class="rover-card">
                         <div class="rover-header">
-                            <div class="rover-id">🤖 Rover #${rover.id}</div>
+                            <div class="rover-id">ROVER #${rover.id}</div>
                             <div class="rover-status">${statusBadge}</div>
                         </div>
                         <div class="capabilities">
@@ -729,6 +989,40 @@
                 return;
             }
 
+            // Detect mission status changes
+            data.missions.forEach(mission => {
+                const lastState = lastMissionStates[mission.id];
+
+                if (!lastState) {
+                    addLog('SYSTEM', `Mission #${mission.id} initialized: ${mission.task.replace('TASK_', '').replace(/_/g, ' ')}`);
+                } else {
+                    // Status change
+                    if (lastState.status !== mission.status) {
+                        if (mission.status === 'IN_PROGRESS') {
+                            addLog('INFO', `Mission #${mission.id} started by Rover #${mission.roverId}`);
+                        } else if (mission.status === 'COMPLETED') {
+                            addLog('SUCCESS', `Mission #${mission.id} completed successfully`);
+                        } else if (mission.status === 'FAILED') {
+                            addLog('ERROR', `Mission #${mission.id} failed`);
+                        } else if (mission.status === 'ASSIGNED') {
+                            addLog('INFO', `Mission #${mission.id} assigned to Rover #${mission.roverId}`);
+                        }
+                    }
+
+                    // Progress milestones
+                    if (mission.status === 'IN_PROGRESS' && lastState.progress !== mission.progress) {
+                        if (mission.progress === 25 || mission.progress === 50 || mission.progress === 75) {
+                            addLog('INFO', `Mission #${mission.id} progress: ${mission.progress}%`);
+                        }
+                    }
+                }
+
+                lastMissionStates[mission.id] = {
+                    status: mission.status,
+                    progress: mission.progress
+                };
+            });
+
             const sortedMissions = [...data.missions].sort((a, b) => {
                 const order = { 'IN_PROGRESS': 0, 'ASSIGNED': 1, 'PENDING': 2, 'COMPLETED': 3, 'FAILED': 4 };
                 return (order[a.status] || 99) - (order[b.status] || 99);
@@ -745,13 +1039,13 @@
                 ` : '';
 
                 const summaryInfo = mission.currentSummary && mission.currentSummary.trim() !== '' 
-                    ? `<div class="mission-summary">📡 ${mission.currentSummary}</div>`
+                    ? `<div class="mission-summary">${mission.currentSummary}</div>`
                     : '';
 
                 return `
                     <div class="mission-card">
                         <div class="mission-header">
-                            <div class="mission-id">Mission #${mission.id}</div>
+                            <div class="mission-id">MISSION #${mission.id}</div>
                             <span class="mission-status ${mission.status}">${mission.status.replace('_', ' ')}</span>
                         </div>
                         <div class="mission-details">
@@ -769,8 +1063,9 @@
 
         function showError(message) {
             document.getElementById('error-container').innerHTML = `
-                <div class="error-banner">⚠️ <strong>Connection Error:</strong> ${message}</div>
+                <div class="error-banner"><strong>Connection Error:</strong> ${message}</div>
             `;
+            addLog('ERROR', `API Connection Failed: ${message}`);
         }
 
         function clearError() {
@@ -795,13 +1090,17 @@
             }
         }
 
+        // Initialize
+        addLog('SYSTEM', 'Ground Control System Online');
+        addLog('INFO', 'Connecting to API server...');
+
         updateTime();
         setInterval(updateTime, 1000);
         updateAll();
         setInterval(updateAll, UPDATE_INTERVAL);
 
-        console.log('%c🛰️ Ground Control System Online', 'color: #0ea5e9; font-size: 18px; font-weight: bold;');
-        console.log('%cMission Control Active - Monitoring all rover operations', 'color: #8b5cf6;');
+        console.log('Ground Control System Online');
+        console.log('Mission Control Active - Monitoring all rover operations');
     </script>
 </body>
 </html>
