@@ -8,6 +8,7 @@ import java.net.SocketTimeoutException;
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
 
+import common.Config;
 import common.MessageFormat;
 import common.MessageFormat.Message;
 import common.payloads.AckPayload;
@@ -24,8 +25,6 @@ import common.payloads.TelemetryPayload;
  */
 public class UdpTransport implements Transport {
     private DatagramSocket socket;
-    private static final int MAX_PACKET_SIZE = 2048;
-    private static final int MIN_MESSAGE_SIZE = 9; 
 
     @Override
     public void init(int localPort) throws IOException {
@@ -55,11 +54,11 @@ public class UdpTransport implements Transport {
         socket.setSoTimeout(timeoutMs >= 0 ? timeoutMs : 0);
 
         try {
-            byte[] buffer = new byte[MAX_PACKET_SIZE];
+            byte[] buffer = new byte[Config.MAX_PACKET_SIZE];
             DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
             socket.receive(packet);
 
-            if (packet.getLength() < MIN_MESSAGE_SIZE) {
+            if (packet.getLength() < Config.MIN_MESSAGE_SIZE) {
                 System.err.println("[Transport] Pacote inválido (muito pequeno)");
                 return null;
             }

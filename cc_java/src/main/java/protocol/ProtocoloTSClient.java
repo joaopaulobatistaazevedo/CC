@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 
+import common.Config;
 import common.payloads.TelemetryPayload;
 import transport.TCPClient;
 
@@ -30,8 +31,7 @@ public class ProtocoloTSClient {
 
     // envia TelemetryPayload serializado
     public void sendTelemetry(TelemetryPayload msg) throws IOException {
-        // Coord(8) + floats(7*4=28) + int(4) + longs(2*8=16) = ~56 bytes
-        ByteBuffer bb = ByteBuffer.allocate(128); // Margem de segurança
+        ByteBuffer bb = ByteBuffer.allocate(Config.TELEMETRY_BUFFER_SIZE);
         msg.serialize(bb);
         
         // Enviar apenas os bytes escritos

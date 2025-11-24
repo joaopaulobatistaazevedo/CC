@@ -3,6 +3,7 @@ package protocol;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 
+import common.Config;
 import common.MessageFormat.Message;
 import common.MessageFormat.MessageType;
 import common.payloads.AckPayload;
@@ -18,13 +19,13 @@ public class ProtocolContext {
     private final Transport transport;
     private final int ackTimeoutMs;
     private final int maxRetries;
-    private int nextSeq; // Sequência incremental
+    private int nextSeq;
 
     public ProtocolContext(Transport transport, int ackTimeoutSec, int maxRetries) {
         this.transport = transport;
         this.ackTimeoutMs = ackTimeoutSec * 1000;       
         this.maxRetries = maxRetries;
-        this.nextSeq = 1; // Começar em 1
+        this.nextSeq = Config.INITIAL_SEQUENCE;
     }
 
     /**
@@ -48,7 +49,7 @@ public class ProtocolContext {
     /**
      * Envia ACK para uma mensagem recebida
      */
-    public void sendAckForMessage(Message<? extends Payload> msg, InetSocketAddress sender, int roverId,int seqToSend)
+    public void sendAckForMessage(Message<? extends Payload> msg, InetSocketAddress sender, int roverId, int seqToSend)
             throws IOException {
 
         if (msg.type == MessageType.MSG_ACK) {

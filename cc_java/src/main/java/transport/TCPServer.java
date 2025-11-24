@@ -13,6 +13,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import common.Config;
+
 /**
  * Servidor TCP genérico com framing [int length][length bytes].
  *
@@ -83,7 +85,7 @@ public class TCPServer {
      */
     public void start(int port) throws IOException {
         serverSocket = new ServerSocket(port);
-        serverSocket.setSoTimeout(10000); // accept não bloqueia para sempre
+        serverSocket.setSoTimeout(Config.TCP_ACCEPT_TIMEOUT_MS);
         running = true;
 
         acceptThread = new Thread(this::acceptConnections, "TCPServer-Accept-" + port);
@@ -100,7 +102,7 @@ public class TCPServer {
 
                 clientSocket.setTcpNoDelay(true);
                 clientSocket.setKeepAlive(true);
-                clientSocket.setSoTimeout(30000); // read timeout
+                clientSocket.setSoTimeout(Config.TCP_READ_TIMEOUT_MS);
 
                 int connectionId = nextConnectionId.getAndIncrement();
                 ClientConnection conn = new ClientConnection(connectionId, clientSocket);
@@ -132,7 +134,7 @@ public class TCPServer {
                 try {
                     int length = conn.input.readInt(); // bloqueia até ter 4 bytes
 
-                    if (length <= 0 || length > 10000) {
+                    if (length <= 0 || length > Config.TCP_MAX_MESSAGE_SIZE) {
                         System.err.println("[TCPServer] Invalid message length from connection "
                                 + conn.id + ": " + length);
                         break;
@@ -207,7 +209,7 @@ public class TCPServer {
 
         if (acceptThread != null) {
             try {
-                acceptThread.join(2000);
+                acceptThread.join(Config.THREAD_JOIN_TIMEOUT_MS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }

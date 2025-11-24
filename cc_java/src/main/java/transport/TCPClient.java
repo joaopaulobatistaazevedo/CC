@@ -5,7 +5,8 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.util.Arrays;
+
+import common.Config;
 
 /**
  * TCP Client de baixo nível: conecta e envia byte[] com framing [len][data].
@@ -26,7 +27,7 @@ public class TCPClient {
         if (connected) return;
 
         socket = new Socket();
-        socket.connect(mothershipAddr, 5000);
+        socket.connect(mothershipAddr, Config.TCP_CONNECT_TIMEOUT_MS);
         socket.setTcpNoDelay(true);
         socket.setKeepAlive(true);
 

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import common.Config;
 import common.MessageFormat.MessageType;
 import common.MessageFormat.RoverCapability;
 import rover.RoverHandlers.AssignMissionHandler;
@@ -12,13 +13,10 @@ import rover.RoverHandlers.AssignMissionHandler;
  * Classe principal do Rover
  */
 public class RoverMain {
-    private static final int MAX_CAPS = 5;
-    private static final int NAVE_MAE_PORT = 5001;
-    // private static final int TELEMETRY_PORT = 5002;
 
     public static void main(String[] args) {
         if (args.length < 3) {
-            System.out.println("Uso: java RoverMain <ROVER_ID> <PORTA> <CAP1> [CAP2] ... [CAP" + MAX_CAPS + "]");
+            System.out.println("Uso: java RoverMain <ROVER_ID> <PORTA> <CAP1> [CAP2] ... [CAP" + Config.MAX_CAPABILITIES + "]");
             System.out.println("Capacidades disponíveis:");
             System.out.println("  0 ou CAMERA    - Câmera para captura de imagens");
             System.out.println("  1 ou DRILL     - Broca para perfuração");
@@ -34,13 +32,12 @@ public class RoverMain {
             int roverPort = Integer.parseInt(args[1]);
             int numCaps = args.length - 2;
 
-            if (numCaps > MAX_CAPS) {
-                System.out.println("Erro: máximo de " + MAX_CAPS + " capacidades permitidas");
+            if (numCaps > Config.MAX_CAPABILITIES) {
+                System.out.println("Erro: máximo de " + Config.MAX_CAPABILITIES + " capacidades permitidas");
                 System.exit(1);
             }
 
             List<RoverCapability> caps = new ArrayList<>();
-        
 
             for (int i = 0; i < numCaps; i++) {
                 RoverCapability cap = parseCapability(args[i + 2]);
@@ -51,18 +48,16 @@ public class RoverMain {
                 }
 
                 // Evitar duplicados
-                if (!caps.contains(cap)) { // evitar duplicados
+                if (!caps.contains(cap)) {
                     caps.add(cap);
                 } else {
                     System.out.println("Aviso: Capacidade duplicada ignorada: " + cap.name());
                 }
+            }
 
-                if (caps.isEmpty()) {
-                    System.out.println("Erro: Nenhuma capacidade válida fornecida");
-                    System.exit(1);
-                }
-                
-
+            if (caps.isEmpty()) {
+                System.out.println("Erro: Nenhuma capacidade válida fornecida");
+                System.exit(1);
             }
 
             System.out.println("[Rover " + roverId + "] Capacidades registadas: " + caps);
@@ -73,9 +68,8 @@ public class RoverMain {
                     roverPort,
                     caps,
                     caps.size(),
-                    "127.0.0.1", // IP da nave-mãe
-                    NAVE_MAE_PORT // Porta da nave-mãe
-                    // TELEMETRY_PORT
+                    Config.MOTHERSHIP_IP,
+                    Config.MOTHERSHIP_UDP_PORT
             );
 
             // Registar handlers
@@ -96,11 +90,9 @@ public class RoverMain {
             System.exit(1);
         } catch (IOException e) {
             System.err.println("Erro de I/O: " + e.getMessage());
-            // e.printStackTrace();
             System.exit(1);
         } catch (Exception e) {
             System.err.println("Erro inesperado: " + e.getMessage());
-            // e.printStackTrace();
             System.exit(1);
         }
     }
@@ -117,6 +109,4 @@ public class RoverMain {
             default -> null;
         };
     }
-    
-
 }

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import common.Config;
 import common.MessageFormat.MissionTask;
 import common.MessageFormat.RoverCapability;
 import common.payloads.TelemetryPayload;
@@ -13,8 +14,6 @@ import common.payloads.TelemetryPayload;
  * Gestor de rovers registados e respetivo estado atual.
  */
 public class RoverManager {
-
-    private static final int MAX_ROVERS = 10;
 
     // mapa roverId -> info
     private final Map<Integer, RoverInfo> rovers;
@@ -42,7 +41,7 @@ public class RoverManager {
      * Regista um novo rover.
      */
     public void registerRover(int roverId, List<RoverCapability> caps, InetSocketAddress addr) {
-        if (rovers.size() >= MAX_ROVERS) {
+        if (rovers.size() >= Config.MAX_ROVERS) {
             System.out.println("[Nave-Mãe] Limite de rovers atingido");
             return;
         }
@@ -54,7 +53,7 @@ public class RoverManager {
             rover.capabilities = List.copyOf(caps);
             rover.addr = addr;
             rover.registered = true;
-            rover.waiting = true; // "à espera" de missão
+            rover.waiting = true; // "À espera" de missão
             rover.lastSeqFromRover = 0;
             rover.lastSeqSent = 0;
             rover.lastTelemetry = null;
@@ -72,7 +71,6 @@ public class RoverManager {
         RoverInfo r = findRover(roverId);
         if (r != null) {
             r.lastTelemetry = payload;
-            // System.out.println("Rover " + roverId + " Telemetry:\n" + r.lastTelemetry);
         }
     }
 
@@ -94,7 +92,7 @@ public class RoverManager {
         RoverInfo r = findRover(roverId);
         if (r != null) {
             r.waiting = true;
-            r.lastTelemetry = null; // opcional
+            r.lastTelemetry = null;
         }
     }
 
@@ -134,7 +132,7 @@ public class RoverManager {
         public int lastSeqFromRover;
         public int lastSeqSent;
 
-        // última telemetria recebida
+        // Última telemetria recebida
         public TelemetryPayload lastTelemetry;
     }
 }

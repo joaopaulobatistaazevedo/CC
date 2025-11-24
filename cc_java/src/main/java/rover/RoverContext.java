@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import common.Config;
 import common.MessageFormat.Message;
 import common.MessageFormat.MessageType;
 import common.MessageFormat.RoverCapability;
@@ -39,10 +40,9 @@ public class RoverContext {
     private int lastSeqFromServer;
     private int lastSeqSent;
 
-    // ✅ Controle de timeout para pedidos de missão
+    // Controle de timeout para pedidos de missão
     private volatile boolean waitingForMission = false;
     private volatile long missionRequestTime = 0;
-    private static final long MISSION_TIMEOUT_MS = 30000; // 30 segundos
 
     public RoverContext(int roverId, int roverPort, List<RoverCapability> capabilitiesArray, int capCount,
             String mothershipIp, int mothershipPort) throws IOException {
@@ -61,7 +61,7 @@ public class RoverContext {
 
         Transport transport = new UdpTransport();
         transport.init(roverPort);
-        this.protocol = new ProtocolContext(transport, 10, 5);
+        this.protocol = new ProtocolContext(transport, Config.ACK_TIMEOUT_SECONDS, Config.MAX_RETRIES);
 
         this.telemetryState = new TelemetryState();
         this.mothershipAddr = new InetSocketAddress(mothershipIp, mothershipPort);
@@ -90,7 +90,7 @@ public class RoverContext {
         return telemetryState;
     }
 
-    // ✅ NOVOS MÉTODOS para controle de timeout
+    // Métodos para controle de timeout
     public void setWaitingForMission(boolean waiting) {
         this.waitingForMission = waiting;
     }
@@ -105,7 +105,7 @@ public class RoverContext {
 
     public boolean hasMissionTimedOut() {
         if (!waitingForMission) return false;
-        return (System.currentTimeMillis() - missionRequestTime) > MISSION_TIMEOUT_MS;
+        return (System.currentTimeMillis() - missionRequestTime) > Config.MISSION_TIMEOUT_MS;
     }
 
     /**
@@ -221,17 +221,17 @@ public class RoverContext {
 
         System.out.println("[Rover " + roverId + "] Aguardando missões...\n");
 
-        // ✅ Configurar timeout inicial
+        // Configurar timeout inicial
         setWaitingForMission(true);
         setMissionRequestTime(System.currentTimeMillis());
 
         while (running) {
-            // ✅ Verificar timeout ANTES de receive (com timeout curto)
+            // Verificar timeout ANTES de receive (com timeout curto)
             if (hasMissionTimedOut()) {
                 RoverHandlers.AssignMissionHandler.handleMissionTimeout(this);
             }
 
-            // ✅ Usar timeout curto (1s) para verificar timeout regularmente
+            // Usar timeout curto (1s) para verificar timeout regularmente
             ReceivedMessage received = protocol.receive(1000);
 
             if (received == null) {

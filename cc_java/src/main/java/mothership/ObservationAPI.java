@@ -37,16 +37,16 @@ public class ObservationAPI {
         server.createContext("/api/rovers", new RoversHandler());
         server.createContext("/api/missions", new MissionsHandler());
         server.createContext("/api/status", new StatusHandler());
-        server.createContext("/api/telemetry", new TelemetryHandler()); // ← NOVO
+        server.createContext("/api/telemetry", new TelemetryHandler());
         
         server.setExecutor(null);
     }
     
     public void start() {
         server.start();
-        System.out.println("\n╔════════════════════════════════════════════════════════╗");
+        System.out.println("\n╔════════════════════════════════════════════════════╗");
         System.out.println("║       API REST INICIADA - GROUND CONTROL READY         ║");
-        System.out.println("╠════════════════════════════════════════════════════════╣");
+        System.out.println("╠════════════════════════════════════════════════════╣");
         System.out.println("║  Porta: " + port + "                                           ║");
         System.out.println("║                                                        ║");
         System.out.println("║  Endpoints disponíveis:                                ║");
@@ -57,7 +57,7 @@ public class ObservationAPI {
         System.out.println("║                                                        ║");
         System.out.println("║  Abra o Ground Control em:                             ║");
         System.out.println("║    ground-control.html                                 ║");
-        System.out.println("╚════════════════════════════════════════════════════════╝\n");
+        System.out.println("╚════════════════════════════════════════════════════╝\n");
     }
     
     public void stop() {
@@ -131,7 +131,7 @@ public class ObservationAPI {
                 
                 json.append("\"address\":\"").append(rover.addr).append("\",");
                 
-                // ← NOVO: Incluir telemetria
+                // Incluir telemetria
                 json.append("\"telemetry\":");
                 json.append(telemetryToJson(rover.lastTelemetry));
                 
@@ -273,84 +273,8 @@ public class ObservationAPI {
     class StatusHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            if (!"GET".equals(exchange.getRequestMethod())) {
-                sendResponse(exchange, 405, "{\"error\":\"Method not allowed\"}");
-                return;
-            }
-        
-            StringBuilder json = new StringBuilder();
-            json.append("{\"missions\":[");
-        
-            List<MissionInfo> missionList = missionManager.getAllMissions();
-            boolean first = true;
-            for (MissionInfo mission : missionList) {
-                if (!first) json.append(",");
-                first = false;
-        
-                json.append("{");
-                json.append("\"id\":").append(mission.payload.missionId).append(",");
-                json.append("\"task\":\"").append(mission.payload.task.name()).append("\",");
-                json.append("\"priority\":").append(mission.payload.priority).append(",");
-                json.append("\"duration\":").append(mission.payload.durationSeconds).append(",");
-                json.append("\"status\":\"").append(mission.status.name()).append("\",");
-                json.append("\"progress\":").append(mission.progress).append(",");
-                
-                // Adicionar summary se disponível
-                if (mission.currentSummary != null && !mission.currentSummary.isEmpty()) {
-                    String escapedSummary = mission.currentSummary.replace("\"", "\\\"").replace("\n", "\\n");
-                    json.append("\"currentSummary\":\"").append(escapedSummary).append("\",");
-                }
-                
-                // Adicionar informação temporal
-                if (mission.startTime > 0) {
-                    json.append("\"startTime\":").append(mission.startTime).append(",");
-                    json.append("\"lastUpdate\":").append(mission.lastUpdate).append(",");
-                    
-                    if (mission.status == MissionStatus.COMPLETED && mission.endTime > 0) {
-                        long durationMs = mission.endTime - mission.startTime;
-                        json.append("\"completionTime\":").append(mission.endTime).append(",");
-                        json.append("\"actualDuration\":").append(durationMs / 1000).append(",");
-                    } else if (mission.status == MissionStatus.IN_PROGRESS) {
-                        long elapsedMs = System.currentTimeMillis() - mission.startTime;
-                        json.append("\"elapsed\":").append(elapsedMs / 1000).append(",");
-                    }
-                }
-                
-                // RoverId 
-                json.append("\"roverId\":");
-                if (mission.roverId >= 0) {
-                    json.append(mission.roverId);
-                } else {
-                    json.append("null");
-                }
-                
-                json.append("}");
-            }
-        
-            json.append("],");
-            
-            // Estatísticas gerais
-            int pending = 0, inProgress = 0, completed = 0, failed = 0;
-            for (MissionInfo m : missionList) {
-                switch (m.status) {
-                    case PENDING -> pending++;
-                    case IN_PROGRESS -> inProgress++;
-                    case COMPLETED -> completed++;
-                    case FAILED -> failed++;
-                }
-            }
-            
-            json.append("\"stats\":{");
-            json.append("\"total\":").append(missionList.size()).append(",");
-            json.append("\"pending\":").append(pending).append(",");
-            json.append("\"inProgress\":").append(inProgress).append(",");
-            json.append("\"completed\":").append(completed).append(",");
-            json.append("\"failed\":").append(failed);
-            json.append("}");
-            
-            json.append("}");
-        
-            sendResponse(exchange, 200, json.toString());
+            // O status handler pode retornar o mesmo que missions para simplicidade
+            new MissionsHandler().handle(exchange);
         }
     }
     

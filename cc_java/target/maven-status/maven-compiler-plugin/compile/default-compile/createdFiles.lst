@@ -32,6 +32,7 @@ rover/RoverHandlers.class
 mothership/MothershipContext.class
 mothership/ObservationAPI$RoversHandler.class
 mothership/MissionManager$MissionStatus.class
+common/Config.class
 common/payloads/MissionProgressPayload.class
 common/payloads/AckPayload.class
 mothership/TelemetryManager.class

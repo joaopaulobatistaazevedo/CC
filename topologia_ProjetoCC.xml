@@ -2,12 +2,6 @@
 <scenario>
   <networks/>
   <devices>
-    <device id="1" name="NaveMãe" icon="" canvas="1" type="PC" class="" image="" compose="" compose_name="">
-      <position x="454.77777099609375" y="299.77777099609375" lat="47.57644146353491" lon="-122.12619621141152" alt="2.0"/>
-      <services>
-        <service name="DefaultRoute"/>
-      </services>
-    </device>
     <device id="2" name="Rover1" icon="" canvas="1" type="PC" class="" image="" compose="" compose_name="">
       <position x="88.77777862548828" y="618.7777709960938" lat="47.573541630901495" lon="-122.13112796221854" alt="2.0"/>
       <services>
@@ -37,8 +31,8 @@
       <services>
         <service name="OSPFv2"/>
         <service name="OSPFv3"/>
-        <service name="IPForward"/>
         <service name="zebra"/>
+        <service name="IPForward"/>
       </services>
     </device>
     <device id="7" name="n3" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
@@ -46,8 +40,8 @@
       <services>
         <service name="OSPFv2"/>
         <service name="OSPFv3"/>
-        <service name="IPForward"/>
         <service name="zebra"/>
+        <service name="IPForward"/>
       </services>
     </device>
     <device id="8" name="n4" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
@@ -55,8 +49,8 @@
       <services>
         <service name="OSPFv2"/>
         <service name="OSPFv3"/>
-        <service name="IPForward"/>
         <service name="zebra"/>
+        <service name="IPForward"/>
       </services>
     </device>
     <device id="9" name="n5" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
@@ -64,8 +58,8 @@
       <services>
         <service name="OSPFv2"/>
         <service name="OSPFv3"/>
-        <service name="IPForward"/>
         <service name="zebra"/>
+        <service name="IPForward"/>
       </services>
     </device>
     <device id="10" name="n6" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
@@ -73,8 +67,8 @@
       <services>
         <service name="OSPFv2"/>
         <service name="OSPFv3"/>
-        <service name="IPForward"/>
         <service name="zebra"/>
+        <service name="IPForward"/>
       </services>
     </device>
     <device id="11" name="GroundControl" icon="" canvas="1" type="PC" class="" image="" compose="" compose_name="">
@@ -88,17 +82,21 @@
       <services>
         <service name="OSPFv2"/>
         <service name="OSPFv3"/>
-        <service name="IPForward"/>
         <service name="zebra"/>
+        <service name="IPForward"/>
+      </services>
+    </device>
+    <device id="1" name="NaveMae" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
+      <position x="456.0707092285156" y="258.9696960449219" lat="47.576812413038546" lon="-122.1261787894189" alt="2.0"/>
+      <services>
+        <service name="OSPFv2"/>
+        <service name="OSPFv3"/>
+        <service name="zebra"/>
+        <service name="IPForward"/>
       </services>
     </device>
   </devices>
   <links>
-    <link node1="1" node2="6">
-      <iface1 id="0" name="eth0" ip4="10.0.0.20" ip4_mask="24" ip6="2001::14" ip6_mask="64"/>
-      <iface2 id="0" name="eth0" ip4="10.0.0.1" ip4_mask="24" ip6="2001::1" ip6_mask="64"/>
-      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
-    </link>
     <link node1="6" node2="7">
       <iface1 id="1" name="eth1" ip4="10.0.1.1" ip4_mask="24" ip6="2001:0:0:1::1" ip6_mask="64"/>
       <iface2 id="0" name="eth0" ip4="10.0.1.2" ip4_mask="24" ip6="2001:0:0:1::2" ip6_mask="64"/>
@@ -145,8 +143,13 @@
       <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
     </link>
     <link node1="12" node2="1">
+      <iface1 id="1" name="eth1" ip4="10.0.0.1" ip4_mask="24" ip6="2001::1" ip6_mask="64"/>
+      <iface2 id="0" name="eth0" ip4="10.0.0.2" ip4_mask="24" ip6="2001::2" ip6_mask="64"/>
+      <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
+    </link>
+    <link node1="1" node2="6">
       <iface1 id="1" name="eth1" ip4="10.0.10.1" ip4_mask="24" ip6="2001:0:0:a::1" ip6_mask="64"/>
-      <iface2 id="1" name="eth1" ip4="10.0.10.20" ip4_mask="24" ip6="2001:0:0:a::14" ip6_mask="64"/>
+      <iface2 id="0" name="eth0" ip4="10.0.10.2" ip4_mask="24" ip6="2001:0:0:a::2" ip6_mask="64"/>
       <options delay="0" bandwidth="0" loss="0.0" dup="0" jitter="0" unidirectional="0" buffer="0"/>
     </link>
   </links>

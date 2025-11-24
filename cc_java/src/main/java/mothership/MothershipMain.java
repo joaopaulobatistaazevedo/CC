@@ -2,6 +2,7 @@ package mothership;
 
 import java.io.IOException;
 
+import common.Config;
 import common.MessageFormat.MessageType;
 import mothership.MothershipHandlers.CompleteHandler;
 import mothership.MothershipHandlers.ProgressHandler;
@@ -12,16 +13,15 @@ import mothership.MothershipHandlers.RequestMissionHandler;
  */
 public class MothershipMain {
 
-    private static final int NAVE_PORT = 5001;
-    private static final int API_PORT = 8080;
-    private static final int ACK_TIMEOUT = 10;
-    private static final int MAX_RETRIES = 5;
-
     public static void main(String[] args) {
         ObservationAPI api = null;
         try {
             // Criar contexto da nave-mãe
-            MothershipContext ctx = new MothershipContext(NAVE_PORT, ACK_TIMEOUT, MAX_RETRIES);
+            MothershipContext ctx = new MothershipContext(
+                Config.MOTHERSHIP_UDP_PORT, 
+                Config.ACK_TIMEOUT_SECONDS, 
+                Config.MAX_RETRIES
+            );
 
             // Registar handlers
             ctx.registerHandler(MessageType.MSG_REQUEST_MISSION, new RequestMissionHandler());
@@ -29,7 +29,7 @@ public class MothershipMain {
             ctx.registerHandler(MessageType.MSG_MISSION_COMPLETE, new CompleteHandler());
 
             // Iniciar API REST
-            api = new ObservationAPI(API_PORT, ctx.getRoverManager(), ctx.getMissionManager());
+            api = new ObservationAPI(Config.API_REST_PORT, ctx.getRoverManager(), ctx.getMissionManager());
             api.start();
 
             final ObservationAPI finalApi = api;

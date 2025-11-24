@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import common.Config;
 import common.MessageFormat.Message;
 import common.MessageFormat.MessageType;
 import common.MessageFormat.MissionTask;
@@ -67,42 +68,78 @@ public class MissionManager {
      */
     public enum MissionStatus {
         PENDING,      // Aguardando atribuição
-        ASSIGNED,     //   NOVO: Atribuída ao rover (rover a caminho)
+        ASSIGNED,     // Atribuída ao rover (rover a caminho)
         IN_PROGRESS,  // Em execução
         COMPLETED,    // Concluída
         FAILED        // Falhou
     }
 
     /**
-     * Inicializa missões padrão
+     * Inicializa missões padrão usando valores do Config
      */
     private void initDefaultMissions() {
+        // Missão 1: Captura de imagens
         registerMission(new MissionInfo(new AssignMissionPayload(
-                1,
-                MissionTask.TASK_CAPTURE_IMAGES, 30, 10,
-                new Coord(50, 30), new CaptureParams(5, 1080), 1)));
+                Config.MISSION_1_ID,
+                MissionTask.TASK_CAPTURE_IMAGES, 
+                Config.MISSION_1_DURATION, 
+                Config.MISSION_1_UPDATE_INTERVAL,
+                new Coord(Config.MISSION_1_COORD_X, Config.MISSION_1_COORD_Y), 
+                new CaptureParams(Config.MISSION_1_PHOTO_COUNT, Config.MISSION_1_RESOLUTION), 
+                Config.MISSION_1_PRIORITY
+        )));
 
+        // Missão 2: Mapeamento de zona
         registerMission(new MissionInfo(new AssignMissionPayload(
-                2,
-                MissionTask.TASK_MAP_ZONE, 40, 10,
-                new Area(new Coord(100, 50), new Coord(120, 70)), null, 2)));
+                Config.MISSION_2_ID,
+                MissionTask.TASK_MAP_ZONE, 
+                Config.MISSION_2_DURATION, 
+                Config.MISSION_2_UPDATE_INTERVAL,
+                new Area(
+                    new Coord(Config.MISSION_2_AREA_X1, Config.MISSION_2_AREA_Y1), 
+                    new Coord(Config.MISSION_2_AREA_X2, Config.MISSION_2_AREA_Y2)
+                ), 
+                null, 
+                Config.MISSION_2_PRIORITY
+        )));
 
+        // Missão 3: Coleta de amostras
         registerMission(new MissionInfo(new AssignMissionPayload(
-                3,
-                MissionTask.TASK_COLLECT_SAMPLE, 20, 10,
-                new Coord(75, 25), new SampleParams(3, 10.0f), 3)));
+                Config.MISSION_3_ID,
+                MissionTask.TASK_COLLECT_SAMPLE, 
+                Config.MISSION_3_DURATION, 
+                Config.MISSION_3_UPDATE_INTERVAL,
+                new Coord(Config.MISSION_3_COORD_X, Config.MISSION_3_COORD_Y), 
+                new SampleParams(Config.MISSION_3_SAMPLE_COUNT, Config.MISSION_3_SAMPLE_DEPTH), 
+                Config.MISSION_3_PRIORITY
+        )));
 
+        // Missão 4: Mapeamento de zona
         registerMission(new MissionInfo(new AssignMissionPayload(
-                4,
-                MissionTask.TASK_MAP_ZONE, 30, 5,
-                new Area(new Coord(130, 60), new Coord(160, 90)), null, 0)));
+                Config.MISSION_4_ID,
+                MissionTask.TASK_MAP_ZONE, 
+                Config.MISSION_4_DURATION, 
+                Config.MISSION_4_UPDATE_INTERVAL,
+                new Area(
+                    new Coord(Config.MISSION_4_AREA_X1, Config.MISSION_4_AREA_Y1), 
+                    new Coord(Config.MISSION_4_AREA_X2, Config.MISSION_4_AREA_Y2)
+                ), 
+                null, 
+                Config.MISSION_4_PRIORITY
+        )));
 
+        // Missão 5: Captura de imagens
         registerMission(new MissionInfo(new AssignMissionPayload(
-                5,
-                MissionTask.TASK_CAPTURE_IMAGES, 10, 3,
-                new Coord(95, 45), new CaptureParams(3, 720), 1)));
+                Config.MISSION_5_ID,
+                MissionTask.TASK_CAPTURE_IMAGES, 
+                Config.MISSION_5_DURATION, 
+                Config.MISSION_5_UPDATE_INTERVAL,
+                new Coord(Config.MISSION_5_COORD_X, Config.MISSION_5_COORD_Y), 
+                new CaptureParams(Config.MISSION_5_PHOTO_COUNT, Config.MISSION_5_RESOLUTION), 
+                Config.MISSION_5_PRIORITY
+        )));
 
-        System.out.println("[MissionManager] " + missions.size() + " missões inicializadas");
+        System.out.println("[MissionManager] " + Config.DEFAULT_MISSIONS_COUNT + " missões inicializadas");
     }
 
     /**
@@ -126,7 +163,8 @@ public class MissionManager {
 
             AssignMissionPayload payload = mission.payload;
             if (!roverManager.meetsRequirements(rover, payload.task)) {
-                System.out.println("[DEBUG] Rover " + rover.id + " não cumpre requisitos para missão " + mission.payload.missionId + " (task=" + payload.task + ")");
+                System.out.println("[DEBUG] Rover " + rover.id + " não cumpre requisitos para missão " + 
+                                 mission.payload.missionId + " (task=" + payload.task + ")");
                 continue;
             }
 
@@ -139,13 +177,14 @@ public class MissionManager {
                     seq,
                     payload);
 
-            System.out.println("[DEBUG] Tentando atribuir missão " + mission.payload.missionId + " ao rover " + rover.id + "...");
+            System.out.println("[DEBUG] Tentando atribuir missão " + mission.payload.missionId + 
+                             " ao rover " + rover.id + "...");
 
             if (protocol.reliableSend(msg, rover.addr, true)) {
                 System.out.println("[Nave-Mãe] Missão " + mission.payload.missionId +
                         " atribuída ao Rover " + rover.id +
                         " (task " + payload.task + ", prioridade " + payload.priority + ")");
-                mission.assignTo(rover.id);  //   Agora coloca status = ASSIGNED
+                mission.assignTo(rover.id);
                 rover.waiting = false;
                 System.out.println("[DEBUG] Rover " + rover.id + " -> waiting = false");
                 return true;
@@ -161,7 +200,7 @@ public class MissionManager {
     }
 
     /**
-     *   NOVO: Marca missão como iniciada (quando rover chega ao local e começa a executar)
+     * Marca missão como iniciada (quando rover chega ao local e começa a executar)
      */
     public synchronized void startMission(int missionId) {
         MissionInfo mission = missions.get(missionId);
@@ -180,15 +219,18 @@ public class MissionManager {
         MissionInfo mission = missions.get(missionId);
 
         if (mission != null) {
-            //   Se está a enviar progresso pela primeira vez, marcar como IN_PROGRESS
+            // Se está a enviar progresso pela primeira vez, marcar como IN_PROGRESS
             if (mission.status == MissionStatus.ASSIGNED) {
                 mission.status = MissionStatus.IN_PROGRESS;
                 mission.startTime = System.currentTimeMillis();
-                System.out.println("[DEBUG] Missão " + missionId + " -> status: ASSIGNED → IN_PROGRESS (primeiro progresso)");
+                System.out.println("[DEBUG] Missão " + missionId + 
+                                 " -> status: ASSIGNED → IN_PROGRESS (primeiro progresso)");
             }
 
-            System.out.println("[DEBUG] updateMissionProgress chamado: roverId=" + mission.roverId + ", progress=" + progress + "%");
-            System.out.println("[DEBUG] Missão " + mission.payload.missionId + " encontrada (status=" + mission.status + ", assigned=" + mission.assigned + ")");
+            System.out.println("[DEBUG] updateMissionProgress chamado: roverId=" + mission.roverId + 
+                             ", progress=" + progress + "%");
+            System.out.println("[DEBUG] Missão " + mission.payload.missionId + " encontrada (status=" + 
+                             mission.status + ", assigned=" + mission.assigned + ")");
             mission.updateProgress(progress, summary);
             System.out.println("[Nave-Mãe] Progresso da missão " + mission.payload.missionId + ": " + progress + "%");
         } else {
@@ -219,10 +261,11 @@ public class MissionManager {
         public synchronized void assignTo(int roverId) {
             this.roverId = roverId;
             this.assigned = true;
-            this.status = MissionStatus.ASSIGNED;  //   ASSIGNED em vez de IN_PROGRESS
+            this.status = MissionStatus.ASSIGNED;
             this.progress = 0;
             this.currentSummary = "";
-            System.out.println("[DEBUG] Missão " + payload.missionId + " -> assignTo rover " + roverId + ", status = ASSIGNED");
+            System.out.println("[DEBUG] Missão " + payload.missionId + " -> assignTo rover " + 
+                             roverId + ", status = ASSIGNED");
         }
 
         public synchronized void updateProgress(int progress, String summary) {
@@ -233,14 +276,17 @@ public class MissionManager {
             this.currentSummary = summary != null ? summary : "";
             this.lastUpdate = System.currentTimeMillis();
 
-            System.out.println("[DEBUG] Missão " + payload.missionId + " -> progress: " + oldProgress + "% → " + progress + "%");
+            System.out.println("[DEBUG] Missão " + payload.missionId + " -> progress: " + 
+                             oldProgress + "% → " + progress + "%");
 
             if (progress >= 100 && this.status == MissionStatus.IN_PROGRESS) {
                 this.status = MissionStatus.COMPLETED;
                 this.endTime = System.currentTimeMillis();
                 long duration = (endTime - startTime) / 1000;
-                System.out.println("[DEBUG] Missão " + payload.missionId + " -> status: " + oldStatus + " → COMPLETED (duração: " + duration + "s)");
-                System.out.println("[DEBUG] Missão " + payload.missionId + " -> rover " + this.roverId + " libertado");
+                System.out.println("[DEBUG] Missão " + payload.missionId + " -> status: " + 
+                                 oldStatus + " → COMPLETED (duração: " + duration + "s)");
+                System.out.println("[DEBUG] Missão " + payload.missionId + " -> rover " + 
+                                 this.roverId + " libertado");
             }
         }
 

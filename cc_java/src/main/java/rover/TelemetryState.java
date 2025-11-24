@@ -2,6 +2,7 @@ package rover;
 
 import java.util.Random;
 
+import common.Config;
 import common.MessageFormat.RoverStatus;
 import common.locations.Coord;
 import common.payloads.TelemetryPayload;
@@ -22,15 +23,15 @@ public class TelemetryState {
     private Coord lastPosition = new Coord(0, 0);
     
     // Energia
-    private float battery = 100.0f;
-    private float consumption = 20.0f; // Watts em idle
+    private float battery = Config.BATTERY_INITIAL;
+    private float consumption = Config.CONSUMPTION_IDLE_MIN;
     
     // Temperatura
-    private float temperature = 25.0f; // °C
+    private float temperature = Config.TEMPERATURE_INITIAL;
     
     // Ambiente (Marte)
-    private float pressure = 0.6f;     // kPa
-    private float radiation = 0.08f;   // mSv/h
+    private float pressure = Config.PRESSURE_BASE;
+    private float radiation = Config.RADIATION_BASE;
     
     // Estado
     private RoverStatus status = RoverStatus.STATUS_READY;
@@ -39,7 +40,6 @@ public class TelemetryState {
     private final long bootTime = System.currentTimeMillis();
 
     public TelemetryState() {}
-
 
     public Coord getPosition() {
         return position;
@@ -66,7 +66,6 @@ public class TelemetryState {
         this.status = status;
         this.battery = battery;
         this.speed = speed;
-        
     }
 
     /**
@@ -74,14 +73,14 @@ public class TelemetryState {
      */
     private void updateConsumption(boolean moving) {
         if (moving) {
-            // Movimento consome 80-100W
-            consumption = 80.0f + random.nextFloat() * 20.0f;
+            consumption = Config.CONSUMPTION_MOVING_MIN + 
+                         random.nextFloat() * (Config.CONSUMPTION_MOVING_MAX - Config.CONSUMPTION_MOVING_MIN);
         } else if (status == RoverStatus.STATUS_BUSY) {
-            // Missão ativa consome 50-70W
-            consumption = 50.0f + random.nextFloat() * 20.0f;
+            consumption = Config.CONSUMPTION_MISSION_MIN + 
+                         random.nextFloat() * (Config.CONSUMPTION_MISSION_MAX - Config.CONSUMPTION_MISSION_MIN);
         } else {
-            // Idle consome 20-30W
-            consumption = 20.0f + random.nextFloat() * 10.0f;
+            consumption = Config.CONSUMPTION_IDLE_MIN + 
+                         random.nextFloat() * (Config.CONSUMPTION_IDLE_MAX - Config.CONSUMPTION_IDLE_MIN);
         }
     }
 
@@ -92,21 +91,25 @@ public class TelemetryState {
         float targetTemp;
         
         if (moving) {
-            targetTemp = 45.0f + random.nextFloat() * 10.0f; // 45-55°C
+            targetTemp = Config.TEMPERATURE_MOVING_MIN + 
+                        random.nextFloat() * (Config.TEMPERATURE_MOVING_MAX - Config.TEMPERATURE_MOVING_MIN);
         } else if (status == RoverStatus.STATUS_BUSY) {
-            targetTemp = 35.0f + random.nextFloat() * 5.0f;  // 35-40°C
+            targetTemp = Config.TEMPERATURE_MISSION_MIN + 
+                        random.nextFloat() * (Config.TEMPERATURE_MISSION_MAX - Config.TEMPERATURE_MISSION_MIN);
         } else {
-            targetTemp = 25.0f + random.nextFloat() * 3.0f;  // 25-28°C (idle)
+            targetTemp = Config.TEMPERATURE_IDLE_MIN + 
+                        random.nextFloat() * (Config.TEMPERATURE_IDLE_MAX - Config.TEMPERATURE_IDLE_MIN);
         }
         
         // Convergência gradual para temperatura alvo
-        temperature += (targetTemp - temperature) * 0.15f;
+        temperature += (targetTemp - temperature) * Config.TEMPERATURE_CONVERGENCE_RATE;
         
         // Adicionar ruído
-        temperature += (random.nextFloat() - 0.5f) * 2.0f;
+        temperature += (random.nextFloat() - 0.5f) * Config.TEMPERATURE_NOISE;
         
         // Limitar valores
-        temperature = Math.max(20.0f, Math.min(70.0f, temperature));
+        temperature = Math.max(Config.TEMPERATURE_MIN_LIMIT, 
+                             Math.min(Config.TEMPERATURE_MAX_LIMIT, temperature));
     }
 
     /**
@@ -114,12 +117,14 @@ public class TelemetryState {
      */
     private void updateEnvironment() {
         // Radiação varia ligeiramente
-        radiation = 0.08f + (random.nextFloat() - 0.5f) * 0.02f;
-        radiation = Math.max(0.05f, Math.min(0.12f, radiation));
+        radiation = Config.RADIATION_BASE + 
+                   (random.nextFloat() - 0.5f) * Config.RADIATION_VARIATION;
+        radiation = Math.max(Config.RADIATION_MIN, Math.min(Config.RADIATION_MAX, radiation));
         
-        // Pressão atmosférica estável em Marte (~0.6 kPa)
-        pressure = 0.6f + (random.nextFloat() - 0.5f) * 0.05f;
-        pressure = Math.max(0.55f, Math.min(0.65f, pressure));
+        // Pressão atmosférica estável em Marte
+        pressure = Config.PRESSURE_BASE + 
+                  (random.nextFloat() - 0.5f) * Config.PRESSURE_VARIATION;
+        pressure = Math.max(Config.PRESSURE_MIN, Math.min(Config.PRESSURE_MAX, pressure));
     }
 
     // ========== SETTERS INDIVIDUAIS ==========
@@ -158,13 +163,11 @@ public class TelemetryState {
      * Gera snapshot consistente do estado atual
      */
     public synchronized TelemetryPayload toPayload() {
-
         boolean moving = (speed > 0.1f);
         // Atualizar ambiente antes de enviar
         updateConsumption(moving);
         updateTemperature(moving);
         updateEnvironment();
-
         
         TelemetryPayload payload = new TelemetryPayload();
         
