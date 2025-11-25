@@ -15,13 +15,10 @@ import mothership.MothershipContext.MessageHandler;
 import mothership.RoverManager.RoverInfo;
 
 /**
- * Handlers de mensagens da Nave-Mãe
+ * Handlers de mensagens da Nave-Mãe (Thread-Safe)
  */
 public class MothershipHandlers {
 
-    /**
-     * Handler para pedidos de missão
-     */
     public static class RequestMissionHandler implements MessageHandler<RequestMissionPayload> {
 
         @Override
@@ -41,20 +38,19 @@ public class MothershipHandlers {
 
             List<RoverCapability> caps = new ArrayList<>(payload.capabilities);
 
-            // assim nao ha conflito com o tcp querer registar sem capacidades
-            if (rover == null || !rover.registered) {
-                // Rover novo → registar
+            if (rover == null || !rover.isRegistered()) {
+                // Rover novo -> registar
                 ctx.getRoverManager().registerRover(roverId, caps, sender);
                 rover = ctx.getRoverManager().findRover(roverId);
                 System.out.println(
                         "[Nave-Mãe] Novo rover " + roverId + " registado com " + caps.size() + " capacidades.");
             } else {
-                // Rover já existente ->atualizar
-                rover.addr = sender;
-                rover.waiting = true;
+                // Rover já existente -> atualizar
+                rover.setAddress(sender);
+                rover.markReadyForMission(); // Thread-safe
 
                 if (!caps.isEmpty()) {
-                    rover.capabilities = new ArrayList<>(caps);
+                    rover.setCapabilities(new ArrayList<>(caps));
                 }
 
                 System.out.println("[Nave-Mãe] Rover " + roverId + " solicitou nova missão");
@@ -64,12 +60,8 @@ public class MothershipHandlers {
                 ctx.getMissionManager().assignMissionToRover(ctx.getProtocol(), rover);
             }
         }
-
     }
 
-    /**
-     * Handler para progresso de missão
-     */
     public static class ProgressHandler implements MessageHandler<MissionProgressPayload> {
         @Override
         public void handle(MothershipContext ctx, Message<MissionProgressPayload> msg, InetSocketAddress sender) {
@@ -80,10 +72,7 @@ public class MothershipHandlers {
                     ", progress=" + progress.progressPercent + "%" +
                     ", summary='" + progress.summary + "'");
 
-            // Exibir summary se disponível
-            String summaryInfo = "";
             if (progress.summary != null && !progress.summary.isEmpty()) {
-                summaryInfo = " - " + progress.summary;
                 System.out.printf("[Nave-Mãe] Rover %d: %s%n", roverId, progress.summary);
             }
 
@@ -91,10 +80,6 @@ public class MothershipHandlers {
         }
     }
 
-
-    /**
-     * Handler para conclusão de missão
-     */
     public static class CompleteHandler implements MessageHandler<MissionCompletePayload> {
         @Override
         public void handle(MothershipContext ctx, Message<MissionCompletePayload> msg, InetSocketAddress sender) {
@@ -110,7 +95,6 @@ public class MothershipHandlers {
                 System.out.printf("[Nave-Mãe] Rover %d completou missão %d: %s%n",
                         roverId, mission.payload.missionId, complete.summary);
 
-
                 mission.updateProgress(100, complete.summary);
             } else {
                 System.out.println("[DEBUG] ERRO: Missão não encontrada para rover " + roverId);
@@ -118,10 +102,9 @@ public class MothershipHandlers {
 
             RoverInfo rover = ctx.getRoverManager().findRover(roverId);
             if (rover != null) {
-                rover.waiting = true;
+                rover.markReadyForMission(); // Thread-safe
                 System.out.println("[DEBUG] Rover " + roverId + " -> waiting = true");
             }
         }
     }
-
 }
