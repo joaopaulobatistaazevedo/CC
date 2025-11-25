@@ -15,22 +15,23 @@ import rover.RoverHandlers.AssignMissionHandler;
 public class RoverMain {
 
     public static void main(String[] args) {
-        if (args.length < 3) {
-            System.out.println("Uso: java RoverMain <ROVER_ID> <PORTA> <CAP1> [CAP2] ... [CAP" + Config.MAX_CAPABILITIES + "]");
+        if (args.length < 4) {  // ← MUDOU de 3 para 4
+            System.out.println("Uso: java RoverMain <ROVER_ID> <PORTA> <MOTHERSHIP_IP> <CAP1> [CAP2] ... [CAP" + Config.MAX_CAPABILITIES + "]");
             System.out.println("Capacidades disponíveis:");
             System.out.println("  0 ou CAMERA    - Câmera para captura de imagens");
             System.out.println("  1 ou DRILL     - Broca para perfuração");
             System.out.println("  2 ou ANALYSIS  - Unidade de análise");
             System.out.println("  3 ou WEATHER   - Sensor meteorológico");
             System.out.println();
-            System.out.println("Exemplo: java RoverMain 1 6000 CAMERA DRILL");
+            System.out.println("Exemplo: java RoverMain 1 6000 10.0.0.2 CAMERA DRILL");  // ← ATUALIZADO
             System.exit(1);
         }
 
         try {
             int roverId = Integer.parseInt(args[0]);
             int roverPort = Integer.parseInt(args[1]);
-            int numCaps = args.length - 2;
+            String mothershipIp = args[2];  // ← NOVO
+            int numCaps = args.length - 3;  // ← MUDOU de 2 para 3
 
             if (numCaps > Config.MAX_CAPABILITIES) {
                 System.out.println("Erro: máximo de " + Config.MAX_CAPABILITIES + " capacidades permitidas");
@@ -40,9 +41,9 @@ public class RoverMain {
             List<RoverCapability> caps = new ArrayList<>();
 
             for (int i = 0; i < numCaps; i++) {
-                RoverCapability cap = parseCapability(args[i + 2]);
+                RoverCapability cap = parseCapability(args[i + 3]);  // ← MUDOU de 2 para 3
                 if (cap == null) {
-                    System.out.println("Erro: capacidade inválida (" + args[i + 2] + ")");
+                    System.out.println("Erro: capacidade inválida (" + args[i + 3] + ")");  // ← MUDOU
                     System.out.println("Use: CAMERA, DRILL, ANALYSIS, WEATHER ou 0-3");
                     System.exit(1);
                 }
@@ -68,7 +69,7 @@ public class RoverMain {
                     roverPort,
                     caps,
                     caps.size(),
-                    Config.MOTHERSHIP_IP,
+                    mothershipIp,                  // ← USA IP DO ARGUMENTO
                     Config.MOTHERSHIP_UDP_PORT
             );
 
@@ -86,7 +87,7 @@ public class RoverMain {
 
         } catch (NumberFormatException e) {
             System.out.println("Erro: ROVER_ID e PORTA devem ser números inteiros");
-            System.out.println("Exemplo: java RoverMain 1 6000 CAMERA");
+            System.out.println("Exemplo: java RoverMain 1 6000 10.0.0.2 CAMERA");  // ← ATUALIZADO
             System.exit(1);
         } catch (IOException e) {
             System.err.println("Erro de I/O: " + e.getMessage());
