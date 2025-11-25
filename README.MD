@@ -92,8 +92,11 @@ cd cc_java && mvn clean package && cd ..
 
 # 3. Copiar tudo
 cp Dockerfile.core docker-compose.yml ~/home/cc/Dockerized-Coreemu-Template/
+
 mkdir -p ~/home/cc/Dockerized-Coreemu-Template/volume/jars
+
 cp cc_java/target/*.jar ~/home/cc/Dockerized-Coreemu-Template/volume/jars/
+
 cp topologia_ProjetoCC.xml ~/home/cc/Dockerized-Coreemu-Template/volume/
 
 # 4. Rebuild Docker
