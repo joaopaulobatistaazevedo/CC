@@ -86,7 +86,7 @@ RoverContext ctx = new RoverContext(
                               │  HTTP :8080      │◄─── API REST
                               └──────────────────┘
 ```
-
+```bash
 # 2. Compilar
 cd cc_java && mvn clean package && cd ..
 
@@ -105,3 +105,4 @@ docker-compose down && docker-compose up --build -d
 
 # 5. Abrir CORE
 ./core-gui
+```
