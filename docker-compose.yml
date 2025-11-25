@@ -1,0 +1,11 @@
+cat > docker-compose.override.yml << 'EOF'
+version: "3.8"
+
+services:
+  core:
+    build:
+      context: .
+      dockerfile: Dockerfile.core
+    volumes:
+      - ./topologia_ProjetoCC.xml:/volume/topologia_ProjetoCC.xml:ro
+EOF
