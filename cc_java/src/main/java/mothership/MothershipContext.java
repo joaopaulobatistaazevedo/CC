@@ -83,6 +83,9 @@ public class MothershipContext {
             int roverId = received.message.roverId;
             RoverInfo rover = roverManager.findRover(roverId);
 
+            // System.out.println("[DEBUG] Mensagem recebida: type=" + received.message.type + 
+            //        ", roverId=" + roverId + ", sender=" + received.sender);
+
             if (rover == null && received.message.type != MessageType.MSG_REQUEST_MISSION) {
                 System.out.println("[Nave-Mãe] Mensagem recebida de rover desconhecido " + roverId);
                 continue;

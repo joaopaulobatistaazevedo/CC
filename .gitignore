@@ -1,0 +1,5 @@
+.idea/
+
+# Maven build
+cc_java/target/
+
