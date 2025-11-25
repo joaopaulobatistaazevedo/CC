@@ -195,6 +195,7 @@ public class RoverManager {
         public int getLastSeqSent() {
             return lastSeqSent.get();
         }
+        
 
         // Setters thread-safe
         public void setCapabilities(List<RoverCapability> caps) {
@@ -227,8 +228,21 @@ public class RoverManager {
         }
 
         public boolean updateLastSeqFromRoverIfGreater(int newSeq) {
-            return lastSeqFromRover.updateAndGet(current -> 
-                newSeq > current ? newSeq : current) == newSeq;
+            while (true) {
+                int current = lastSeqFromRover.get();
+                
+                // Se newSeq não é maior que current, é duplicada/antiga
+                if (newSeq <= current) {
+                    return false;
+                }
+                
+                // Tentar atualizar atomicamente
+                if (lastSeqFromRover.compareAndSet(current, newSeq)) {
+                    return true;  // Atualizou com sucesso
+                }
+                
+                // Outro thread atualizou, tentar novamente
+            }
         }
 
         // Operação composta thread-safe

@@ -214,42 +214,48 @@ public class RoverContext {
             if (hasMissionTimedOut()) {
                 RoverHandlers.AssignMissionHandler.handleMissionTimeout(this);
             }
-
+        
             ReceivedMessage received = protocol.receive(1000);
-
+        
             if (received == null) {
                 continue;
             }
-
+        
             if (!received.sender.equals(mothershipAddr)) {
                 continue;
             }
-
+        
+            // Verificar duplicadas (exceto ACKs)
             if (received.message.type != MessageType.MSG_ACK) {
                 int currentSeq = lastSeqFromServer.get();
                 if (received.message.seq <= currentSeq) {
-                    System.out.println("[Rover " + roverId + "] Mensagem duplicada ou fora de ordem (seq=" + received.message.seq + ")");
-                    sendAck(received.message.seq);
-                    continue;
+                    System.out.println("⚠️ [Rover " + roverId + "] MENSAGEM DUPLICADA ignorada " +
+                            "(tipo=" + received.message.type + 
+                            ", seq=" + received.message.seq + 
+                            ", esperado > " + currentSeq + ")");
+                    sendAck(received.message.seq); // Envia ACK mesmo para duplicadas
+                    continue; // ← IGNORA a duplicada
                 }
                 lastSeqFromServer.set(received.message.seq);
             }
-
+        
+            // Processar mensagem (só chega aqui se NÃO for duplicada)
             MessageHandler<? extends Payload> handler = handlers.get(received.message.type);
             if (handler != null) {
                 try {
                     @SuppressWarnings("unchecked")
                     MessageHandler<Payload> typedHandler = (MessageHandler<Payload>) handler;
-
+        
                     @SuppressWarnings("unchecked")
                     Message<Payload> typedMessage = (Message<Payload>) received.message;
-
+        
                     typedHandler.handle(this, typedMessage);
                 } catch (IOException e) {
                     System.err.println("[Rover " + roverId + "] Erro ao processar: " + e.getMessage());
                 }
             }
         }
+        
     }
 
     public void updateTelemetryState(Coord pos, RoverStatus status, float battery, float speed, boolean moving) {
