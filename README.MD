@@ -19,10 +19,10 @@ java -jar target/meu-projeto-1.0-SNAPSHOT-mothership.jar
 ### Terminal 2+: Rovers
 
 ```bash
-java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 1 6001 10.0.10.1  CAMERA DRILL
-java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 2 6002 CAMERA ANALYSIS
-java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 3 6003 CAMERA WEATHER
-java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 4 6004 CAMERA DRILL ANALYSIS
+java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 1 6001 10.0.10.1  CAMERA DRILL
+java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 2 6002 CAMERA ANALYSIS
+java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 3 6003 CAMERA WEATHER
+java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 4 6004 CAMERA DRILL ANALYSIS
 ```
 
 ## 🧹 Limpeza
@@ -91,13 +91,12 @@ RoverContext ctx = new RoverContext(
 # 2. Compilar
 cd cc_java && mvn clean package && cd ..
 
-# 3. Copiar tudo
-setup.sh   (fora do core)
+# 3. 
+chmod +x ./setup.sh
+./setup.sh
 
-# 4. Rebuild Docker
-cd ~/home/CC_FIXE/CORE
-docker-compose down && docker-compose up --build -d
+# 4.
+CC_Fixe/CORE
+chmod +x ./start.sh
+./start.sh
 
-# 5. Abrir CORE
-./core-gui
-```
