@@ -64,11 +64,13 @@ public class TelemetryManager implements TCPServer.MessageHandler {
             int id = bb.getInt();
 
             RoverInfo info = roverManager.findRover(id);
-            if (info == null) {
-                System.err.println("[TelemetryManager] Handshake from unknown roverId=" + id +
-                        " on connection " + connectionId + " (" + address + ")");
-                // nao deve ter conflitos, udp depois atualiza com o que precisa
-                roverManager.registerRover(id, null, address);
+            if (info == null) { 
+                System.out.println("[TelemetryManager] Rover " + id + 
+                " conectou via telemetria antes do registo UDP. Aguardando...");
+            
+            // Regista temporariamente SEM marcar como "registered"
+            roverManager.registerRoverTemporary(id, address);
+            info = roverManager.findRover(id);
             }
 
             connectionToRover.put(connectionId, id);
@@ -114,7 +116,8 @@ public class TelemetryManager implements TCPServer.MessageHandler {
     }
 
     public boolean isRoverConnected(int roverId) {
-        return roverManager.findRover(roverId) != null &&
-                !roverManager.findRover(roverId).waiting;
+        RoverManager.RoverInfo rover = roverManager.findRover(roverId);
+        return rover != null && !rover.isWaiting();
+        
     }
 }

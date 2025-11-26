@@ -18,7 +18,7 @@ public final class Config {
     public static final int API_REST_PORT = 8080;
     
     /** IP padrão da Nave-Mãe (localhost) */
-    public static final String MOTHERSHIP_IP = "127.0.0.1";
+    public static final String MOTHERSHIP_IP = "10.0.10.1";
     
     // ==================== TRANSPORTE UDP ====================
     

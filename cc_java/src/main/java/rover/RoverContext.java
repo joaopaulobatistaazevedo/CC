@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import common.Config;
 import common.MessageFormat.Message;
@@ -25,24 +27,23 @@ import transport.Transport.ReceivedMessage;
 import transport.UdpTransport;
 
 /**
- * Contexto principal do Rover
+ * Contexto principal do Rover (Thread-Safe)
  */
 public class RoverContext {
 
     private final int roverId;
-    public List<RoverCapability> capabilities;
+    public final List<RoverCapability> capabilities;
     private final ProtocolContext protocol;
     private final TelemetryState telemetryState;
     private final TelemetryStream telemetryStream;
     private final InetSocketAddress mothershipAddr;
     private final Map<MessageType, MessageHandler<? extends Payload>> handlers;
-    private boolean running;
-    private int lastSeqFromServer;
-    private int lastSeqSent;
+    private volatile boolean running;
+    private final AtomicInteger lastSeqFromServer;
+    private final AtomicInteger lastSeqSent;
 
-    // Controle de timeout para pedidos de missão
-    private volatile boolean waitingForMission = false;
-    private volatile long missionRequestTime = 0;
+    // Controle de timeout thread-safe
+    private final AtomicReference<Long> missionRequestTime;
 
     public RoverContext(int roverId, int roverPort, List<RoverCapability> capabilitiesArray, int capCount,
             String mothershipIp, int mothershipPort) throws IOException {
@@ -56,8 +57,9 @@ public class RoverContext {
         this.handlers = new HashMap<>();
         this.running = true;
 
-        this.lastSeqFromServer = 0;
-        this.lastSeqSent = 0;
+        this.lastSeqFromServer = new AtomicInteger(0);
+        this.lastSeqSent = new AtomicInteger(0);
+        this.missionRequestTime = new AtomicReference<>(null);
 
         Transport transport = new UdpTransport();
         transport.init(roverPort);
@@ -90,43 +92,40 @@ public class RoverContext {
         return telemetryState;
     }
 
-    // Métodos para controle de timeout
+    // Métodos thread-safe para controle de timeout
     public void setWaitingForMission(boolean waiting) {
-        this.waitingForMission = waiting;
+        if (waiting) {
+            missionRequestTime.set(System.currentTimeMillis());
+        } else {
+            missionRequestTime.set(null);
+        }
     }
 
-    public void setMissionRequestTime(long time) {
-        this.missionRequestTime = time;
-    }
+    
 
     public boolean isWaitingForMission() {
-        return waitingForMission;
+        return missionRequestTime.get() != null;
     }
 
     public boolean hasMissionTimedOut() {
-        if (!waitingForMission) return false;
-        return (System.currentTimeMillis() - missionRequestTime) > Config.MISSION_TIMEOUT_MS;
+        Long startTime = missionRequestTime.get();
+        if (startTime == null) return false;
+        return (System.currentTimeMillis() - startTime) > Config.MISSION_TIMEOUT_MS;
     }
 
-    /**
-     * Registra um handler para um tipo de mensagem
-     */
     public <T extends Payload> void registerHandler(MessageType type, MessageHandler<T> handler) {
         handlers.put(type, handler);
     }
 
-    /**
-     * Envia pedido de missão
-     */
     public boolean sendRequestMission() throws IOException {
         RequestMissionPayload payload = new RequestMissionPayload(RoverStatus.STATUS_READY, capabilities);
 
-        lastSeqSent++;
+        int seq = lastSeqSent.incrementAndGet();
 
         Message<RequestMissionPayload> msg = new Message<>(
                 MessageType.MSG_REQUEST_MISSION,
                 roverId,
-                lastSeqSent,
+                seq,
                 payload);
 
         boolean success = protocol.reliableSend(msg, mothershipAddr, true);
@@ -138,11 +137,8 @@ public class RoverContext {
         return success;
     }
 
-    /**
-     * Envia ACK para missão atribuída
-     */
     public void sendAck(int seq) throws IOException {
-        lastSeqSent++;
+        int mySeq = lastSeqSent.incrementAndGet();
         AckPayload payload = new AckPayload();
         payload.refType = MessageType.MSG_ASSIGN_MISSION;
         payload.refId = seq;
@@ -150,18 +146,15 @@ public class RoverContext {
         Message<AckPayload> msg = new Message<>(
                 MessageType.MSG_ACK,
                 roverId,
-                lastSeqSent,
+                mySeq,
                 payload);
 
         protocol.send(msg, mothershipAddr);
         System.out.println("[Rover " + roverId + "] ACK enviado para missão " + seq);
     }
 
-    /**
-     * Envia progresso de missão
-     */
     public boolean sendProgress(int missionId, int percent, String summary) throws IOException {
-        lastSeqSent++;
+        int seq = lastSeqSent.incrementAndGet();
         MissionProgressPayload payload = new MissionProgressPayload(
                 missionId,
                 percent,
@@ -171,17 +164,14 @@ public class RoverContext {
         Message<MissionProgressPayload> msg = new Message<>(
                 MessageType.MSG_MISSION_PROGRESS,
                 roverId,
-                lastSeqSent,
+                seq,
                 payload);
 
         return protocol.reliableSend(msg, mothershipAddr, false);
     }
 
-    /**
-     * Envia conclusão de missão
-     */
     public boolean sendComplete(int missionId, String summary) throws IOException {
-        lastSeqSent++;
+        int seq = lastSeqSent.incrementAndGet();
         MissionCompletePayload payload = new MissionCompletePayload(
                 missionId,
                 0,
@@ -190,7 +180,7 @@ public class RoverContext {
         Message<MissionCompletePayload> msg = new Message<>(
                 MessageType.MSG_MISSION_COMPLETE,
                 roverId,
-                lastSeqSent,
+                seq,
                 payload);
 
         return protocol.reliableSend(msg, mothershipAddr, true);
@@ -204,9 +194,6 @@ public class RoverContext {
         telemetryState.setStatus(status);
     }
 
-    /**
-     * Loop principal do rover
-     */
     public void run() throws IOException {
         System.out.print("[Rover " + roverId + "] Capacidades: ");
         for (RoverCapability cap : capabilities) {
@@ -221,60 +208,60 @@ public class RoverContext {
 
         System.out.println("[Rover " + roverId + "] Aguardando missões...\n");
 
-        // Configurar timeout inicial
         setWaitingForMission(true);
-        setMissionRequestTime(System.currentTimeMillis());
 
         while (running) {
-            // Verificar timeout ANTES de receive (com timeout curto)
             if (hasMissionTimedOut()) {
                 RoverHandlers.AssignMissionHandler.handleMissionTimeout(this);
             }
-
-            // Usar timeout curto (1s) para verificar timeout regularmente
+        
             ReceivedMessage received = protocol.receive(1000);
-
+        
             if (received == null) {
                 continue;
             }
-
+        
             if (!received.sender.equals(mothershipAddr)) {
                 continue;
             }
-
+        
+            // Verificar duplicadas (exceto ACKs)
             if (received.message.type != MessageType.MSG_ACK) {
-                if (received.message.seq <= lastSeqFromServer) {
-                    System.out.println("[Rover " + roverId + "] Mensagem duplicada ou fora de ordem (seq=" + received.message.seq + ")");
-                    sendAck(received.message.seq);
-                    continue;
+                int currentSeq = lastSeqFromServer.get();
+                if (received.message.seq <= currentSeq) {
+                    System.out.println("⚠️ [Rover " + roverId + "] MENSAGEM DUPLICADA ignorada " +
+                            "(tipo=" + received.message.type + 
+                            ", seq=" + received.message.seq + 
+                            ", esperado > " + currentSeq + ")");
+                    sendAck(received.message.seq); // Envia ACK mesmo para duplicadas
+                    continue; // ← IGNORA a duplicada
                 }
-                lastSeqFromServer = received.message.seq;
+                lastSeqFromServer.set(received.message.seq);
             }
-
+        
+            // Processar mensagem (só chega aqui se NÃO for duplicada)
             MessageHandler<? extends Payload> handler = handlers.get(received.message.type);
             if (handler != null) {
                 try {
                     @SuppressWarnings("unchecked")
                     MessageHandler<Payload> typedHandler = (MessageHandler<Payload>) handler;
-
+        
                     @SuppressWarnings("unchecked")
                     Message<Payload> typedMessage = (Message<Payload>) received.message;
-
+        
                     typedHandler.handle(this, typedMessage);
                 } catch (IOException e) {
                     System.err.println("[Rover " + roverId + "] Erro ao processar: " + e.getMessage());
                 }
             }
         }
+        
     }
 
     public void updateTelemetryState(Coord pos, RoverStatus status, float battery, float speed, boolean moving) {
         telemetryState.update(pos, status, battery, speed, moving);
     }
 
-    /**
-     * Para o rover
-     */
     public void stop() {
         running = false;
         protocol.close();

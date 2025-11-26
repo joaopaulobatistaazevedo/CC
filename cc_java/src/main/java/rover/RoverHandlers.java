@@ -58,7 +58,6 @@ public class RoverHandlers {
             
             // Configurar flag e timestamp - o loop principal vai verificar o timeout
             ctx.setWaitingForMission(true);
-            ctx.setMissionRequestTime(System.currentTimeMillis());
         }
 
         /**

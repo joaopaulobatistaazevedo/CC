@@ -16,8 +16,7 @@ import mothership.MissionManager.MissionStatus;
 import mothership.RoverManager.RoverInfo;
 
 /**
- * API REST para observação do estado da missão
- * Expõe endpoints HTTP para consulta de rovers, missões e telemetria
+ * API REST para observação do estado da missão (Thread-Safe)
  */
 public class ObservationAPI {
     
@@ -33,7 +32,6 @@ public class ObservationAPI {
         
         this.server = HttpServer.create(new InetSocketAddress(port), 0);
         
-        // Registar endpoints
         server.createContext("/api/rovers", new RoversHandler());
         server.createContext("/api/missions", new MissionsHandler());
         server.createContext("/api/status", new StatusHandler());
@@ -44,9 +42,9 @@ public class ObservationAPI {
     
     public void start() {
         server.start();
-        System.out.println("\n╔════════════════════════════════════════════════════╗");
+        System.out.println("\n╔══════════════════════════════════════════════════════╗");
         System.out.println("║       API REST INICIADA - GROUND CONTROL READY         ║");
-        System.out.println("╠════════════════════════════════════════════════════╣");
+        System.out.println("╠══════════════════════════════════════════════════════╣");
         System.out.println("║  Porta: " + port + "                                           ║");
         System.out.println("║                                                        ║");
         System.out.println("║  Endpoints disponíveis:                                ║");
@@ -57,7 +55,7 @@ public class ObservationAPI {
         System.out.println("║                                                        ║");
         System.out.println("║  Abra o Ground Control em:                             ║");
         System.out.println("║    ground-control.html                                 ║");
-        System.out.println("╚════════════════════════════════════════════════════╝\n");
+        System.out.println("╚══════════════════════════════════════════════════════╝\n");
     }
     
     public void stop() {
@@ -65,9 +63,6 @@ public class ObservationAPI {
         System.out.println("[API] Servidor HTTP encerrado");
     }
     
-    /**
-     * Helper para serializar TelemetryPayload para JSON
-     */
     private String telemetryToJson(TelemetryPayload t) {
         if (t == null) return "null";
         
@@ -92,9 +87,6 @@ public class ObservationAPI {
         return json.toString();
     }
     
-    /**
-     * Handler para /api/rovers - Lista todos os rovers e seu estado
-     */
     class RoversHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
@@ -111,29 +103,28 @@ public class ObservationAPI {
                 RoverInfo rover = rovers.get(i);
                 if (i > 0) json.append(",");
                 
-                // Encontrar missão atribuída ao rover
                 MissionInfo assignedMission = missionManager.findActiveMissionByRover(rover.id);
                 int missionId = (assignedMission != null) ? assignedMission.payload.missionId : -1;
                 
                 json.append("{");
                 json.append("\"id\":").append(rover.id).append(",");
-                json.append("\"registered\":").append(rover.registered).append(",");
-                json.append("\"waiting\":").append(rover.waiting).append(",");
+                json.append("\"registered\":").append(rover.isRegistered()).append(",");
+                json.append("\"waiting\":").append(rover.isWaiting()).append(",");
                 json.append("\"currentMissionId\":").append(missionId).append(",");
                 
-                // Capacidades
                 json.append("\"capabilities\":[");
-                for (int j = 0; j < rover.capabilities.size(); j++) {
+                List<common.MessageFormat.RoverCapability> caps = rover.getCapabilities();
+                for (int j = 0; j < caps.size(); j++) {
                     if (j > 0) json.append(",");
-                    json.append("\"").append(rover.capabilities.get(j).name()).append("\"");
+                    json.append("\"").append(caps.get(j).name()).append("\"");
                 }
                 json.append("],");
                 
-                json.append("\"address\":\"").append(rover.addr).append("\",");
+                InetSocketAddress addr = rover.getAddress();
+                json.append("\"address\":\"").append(addr != null ? addr.toString() : "null").append("\",");
                 
-                // Incluir telemetria
                 json.append("\"telemetry\":");
-                json.append(telemetryToJson(rover.lastTelemetry));
+                json.append(telemetryToJson(rover.getLastTelemetry()));
                 
                 json.append("}");
             }
@@ -144,9 +135,6 @@ public class ObservationAPI {
         }
     }
     
-    /**
-     * Handler para /api/telemetry - Telemetria de todos os rovers
-     */
     class TelemetryHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
@@ -168,7 +156,7 @@ public class ObservationAPI {
                 json.append("{");
                 json.append("\"roverId\":").append(rover.id).append(",");
                 json.append("\"data\":");
-                json.append(telemetryToJson(rover.lastTelemetry));
+                json.append(telemetryToJson(rover.getLastTelemetry()));
                 json.append("}");
             }
             
@@ -178,9 +166,6 @@ public class ObservationAPI {
         }
     }
     
-    /**
-     * Handler para /api/missions - Lista todas as missões com progresso
-     */
     class MissionsHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
@@ -203,36 +188,36 @@ public class ObservationAPI {
                 json.append("\"task\":\"").append(mission.payload.task.name()).append("\",");
                 json.append("\"priority\":").append(mission.payload.priority).append(",");
                 json.append("\"duration\":").append(mission.payload.durationSeconds).append(",");
-                json.append("\"status\":\"").append(mission.status.name()).append("\",");
-                json.append("\"progress\":").append(mission.progress).append(",");
+                json.append("\"status\":\"").append(mission.getStatus().name()).append("\",");
+                json.append("\"progress\":").append(mission.getProgress()).append(",");
 
-                // Adicionar summary se disponível
-                if (mission.currentSummary != null && !mission.currentSummary.isEmpty()) {
-                    String escapedSummary = mission.currentSummary
+                String summary = mission.getCurrentSummary();
+                if (summary != null && !summary.isEmpty()) {
+                    String escapedSummary = summary
                         .replace("\"", "\\\"")
                         .replace("\n", "\\n");
                     json.append("\"currentSummary\":\"").append(escapedSummary).append("\",");
                 }
                 
-                // Adicionar informação temporal
-                if (mission.startTime > 0) {
-                    json.append("\"startTime\":").append(mission.startTime).append(",");
-                    json.append("\"lastUpdate\":").append(mission.lastUpdate).append(",");
+                long start = mission.getStartTime();
+                if (start > 0) {
+                    json.append("\"startTime\":").append(start).append(",");
+                    json.append("\"lastUpdate\":").append(mission.getLastUpdate()).append(",");
                     
-                    if (mission.status == MissionStatus.COMPLETED && mission.endTime > 0) {
-                        long durationMs = mission.endTime - mission.startTime;
-                        json.append("\"completionTime\":").append(mission.endTime).append(",");
+                    if (mission.getStatus() == MissionStatus.COMPLETED && mission.getEndTime() > 0) {
+                        long durationMs = mission.getEndTime() - start;
+                        json.append("\"completionTime\":").append(mission.getEndTime()).append(",");
                         json.append("\"actualDuration\":").append(durationMs / 1000).append(",");
-                    } else if (mission.status == MissionStatus.IN_PROGRESS) {
-                        long elapsedMs = System.currentTimeMillis() - mission.startTime;
+                    } else if (mission.getStatus() == MissionStatus.IN_PROGRESS) {
+                        long elapsedMs = System.currentTimeMillis() - start;
                         json.append("\"elapsed\":").append(elapsedMs / 1000).append(",");
                     }
                 }
                 
-                // RoverId 
+                int roverId = mission.getRoverId();
                 json.append("\"roverId\":");
-                if (mission.roverId >= 0) {
-                    json.append(mission.roverId);
+                if (roverId >= 0) {
+                    json.append(roverId);
                 } else {
                     json.append("null");
                 }
@@ -242,14 +227,14 @@ public class ObservationAPI {
     
             json.append("],");
             
-            // Estatísticas gerais
             int pending = 0, inProgress = 0, completed = 0, failed = 0;
             for (MissionInfo m : missionList) {
-                switch (m.status) {
+                switch (m.getStatus()) {
                     case PENDING -> pending++;
                     case IN_PROGRESS -> inProgress++;
                     case COMPLETED -> completed++;
                     case FAILED -> failed++;
+                    default -> {}
                 }
             }
             
@@ -267,20 +252,13 @@ public class ObservationAPI {
         }
     }
     
-    /**
-     * Handler para /api/status - Status geral do sistema
-     */
     class StatusHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            // O status handler pode retornar o mesmo que missions para simplicidade
             new MissionsHandler().handle(exchange);
         }
     }
     
-    /**
-     * Envia resposta HTTP
-     */
     private void sendResponse(HttpExchange exchange, int statusCode, String response) throws IOException {
         exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
         exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");

@@ -7,22 +7,20 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import common.Config;
 
 /**
  * Servidor TCP genérico com framing [int length][length bytes].
- *
- * Não sabe nada de roverId, telemetria, etc.
- * Apenas:
- *  - aceita ligações
- *  - lê frames de bytes
- *  - chama callbacks do MessageHandler.
+ * Thread-Safe com shutdown correto.
  */
 public class TCPServer {
 
@@ -34,18 +32,12 @@ public class TCPServer {
     private final MessageHandler handler;
     private final AtomicInteger nextConnectionId = new AtomicInteger(1);
 
-    /**
-     * Interface genérica de callbacks de transporte.
-     */
     public interface MessageHandler {
         void onConnectionOpened(int connectionId, InetSocketAddress address);
         void onMessageReceived(int connectionId, byte[] data, InetSocketAddress address);
         void onConnectionClosed(int connectionId, InetSocketAddress address);
     }
 
-    /**
-     * Representa uma ligação TCP a um cliente.
-     */
     private static class ClientConnection {
         final int id;
         final Socket socket;
@@ -80,9 +72,6 @@ public class TCPServer {
         });
     }
 
-    /**
-     * Inicia o servidor TCP.
-     */
     public void start(int port) throws IOException {
         serverSocket = new ServerSocket(port);
         serverSocket.setSoTimeout(Config.TCP_ACCEPT_TIMEOUT_MS);
@@ -116,7 +105,7 @@ public class TCPServer {
                 executorService.submit(() -> handleConnection(conn));
 
             } catch (SocketTimeoutException e) {
-                // timeout normal para verificar running
+                // timeout normal
             } catch (IOException e) {
                 if (running) {
                     System.err.println("[TCPServer] Error accepting connection: " + e.getMessage());
@@ -125,14 +114,11 @@ public class TCPServer {
         }
     }
 
-    /**
-     * Loop de leitura para uma ligação específica.
-     */
     private void handleConnection(ClientConnection conn) {
         try {
             while (running && conn.active) {
                 try {
-                    int length = conn.input.readInt(); // bloqueia até ter 4 bytes
+                    int length = conn.input.readInt();
 
                     if (length <= 0 || length > Config.TCP_MAX_MESSAGE_SIZE) {
                         System.err.println("[TCPServer] Invalid message length from connection "
@@ -146,7 +132,6 @@ public class TCPServer {
                     handler.onMessageReceived(conn.id, data, conn.address);
 
                 } catch (SocketTimeoutException e) {
-                    // Sem dados por algum tempo, volta ao loop
                     continue;
                 } catch (IOException e) {
                     System.err.println("[TCPServer] IO error on connection " +
@@ -159,9 +144,6 @@ public class TCPServer {
         }
     }
 
-    /**
-     * Envia uma mensagem para uma ligação específica (se precisares para comandos).
-     */
     public void send(int connectionId, byte[] data) throws IOException {
         ClientConnection conn = connections.get(connectionId);
         if (conn == null || !conn.active) {
@@ -185,16 +167,16 @@ public class TCPServer {
     }
 
     /**
-     * Para o servidor e fecha todas as ligações.
+     * Shutdown thread-safe - copia lista antes de iterar
      */
     public void shutdown() {
         running = false;
 
-        for (ClientConnection conn : connections.values()) {
-            conn.close();
-            handler.onConnectionClosed(conn.id, conn.address);
+        // Copiar IDs para evitar ConcurrentModificationException
+        List<Integer> connectionIds = new ArrayList<>(connections.keySet());
+        for (Integer connId : connectionIds) {
+            closeConnection(connId);
         }
-        connections.clear();
 
         if (serverSocket != null && !serverSocket.isClosed()) {
             try {
@@ -206,6 +188,14 @@ public class TCPServer {
         }
 
         executorService.shutdown();
+        try {
+            if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
+                executorService.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            executorService.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
 
         if (acceptThread != null) {
             try {

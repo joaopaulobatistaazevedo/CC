@@ -1,8 +1,8 @@
 package protocol;
 
-import common.payloads.TelemetryPayload;
-
 import java.nio.ByteBuffer;
+
+import common.payloads.TelemetryPayload;
 
 /**
  * Funções de ajuda para o protocolo de Telemetria (TS).

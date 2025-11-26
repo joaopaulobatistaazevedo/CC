@@ -19,7 +19,7 @@ java -jar target/meu-projeto-1.0-SNAPSHOT-mothership.jar
 ### Terminal 2+: Rovers
 
 ```bash
-java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 1 6001 CAMERA DRILL
+java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 1 6001 10.0.10.1  CAMERA DRILL
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 2 6002 CAMERA ANALYSIS
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 3 6003 CAMERA WEATHER
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 4 6004 CAMERA DRILL ANALYSIS
@@ -86,21 +86,16 @@ RoverContext ctx = new RoverContext(
                               │  HTTP :8080      │◄─── API REST
                               └──────────────────┘
 ```
+
 ```bash
 # 2. Compilar
 cd cc_java && mvn clean package && cd ..
 
 # 3. Copiar tudo
-cp Dockerfile.core docker-compose.yml ~/home/cc/Dockerized-Coreemu-Template/
-
-mkdir -p ~/home/cc/Dockerized-Coreemu-Template/volume/jars
-
-cp cc_java/target/*.jar ~/home/cc/Dockerized-Coreemu-Template/volume/jars/
-
-cp topologia_ProjetoCC.xml ~/home/cc/Dockerized-Coreemu-Template/volume/
+setup.sh   (fora do core)
 
 # 4. Rebuild Docker
-cd ~/home/cc/Dockerized-Coreemu-Template
+cd ~/home/CC_FIXE/CORE
 docker-compose down && docker-compose up --build -d
 
 # 5. Abrir CORE
