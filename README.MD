@@ -13,7 +13,7 @@ mvn package
 ### Terminal 1: Nave-Mãe
 
 ```bash
-java -jar target/meu-projeto-1.0-SNAPSHOT-mothership.jar
+java -jar meu-projeto-1.0-SNAPSHOT-mothership.jar
 ```
 
 ### Terminal 2+: Rovers
@@ -88,15 +88,7 @@ RoverContext ctx = new RoverContext(
 ```
 
 ```bash
-# 2. Compilar
-cd cc_java && mvn clean package && cd ..
-
-# 3. 
-chmod +x ./setup.sh
-./setup.sh
-
-# 4.
-CC_Fixe/CORE
-chmod +x ./start.sh
-./start.sh
+cd CC_Fixe
+chmod +x ./run-project.sh
+./run-project.sh
 
