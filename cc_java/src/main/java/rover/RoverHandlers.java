@@ -26,37 +26,75 @@ public class RoverHandlers {
                 System.err.println("[Rover " + ctx.getRoverId() + "] ERRO: Payload vazio");
                 return;
             }
-
+        
             System.out.println("\n[Rover " + ctx.getRoverId() + "] ═══════════════════════════════");
-            System.out.println("[Rover " + ctx.getRoverId() + "] Missão " + assign.missionId + " recebida!");
-            System.out.println("[Rover " + ctx.getRoverId() + "]   Task: " + assign.task);
-            System.out.println("[Rover " + ctx.getRoverId() + "]   Duração: " + assign.durationSeconds + "s");
+            System.out.println("[Rover " + ctx.getRoverId() + "] Missão " + assign. missionId + " recebida!");
+            System.out.println("[Rover " + ctx.getRoverId() + "]   Task: " + assign. task);
+            System.out.println("[Rover " + ctx.getRoverId() + "]   Duração: " + assign. durationSeconds + "s");
             System.out.println("[Rover " + ctx.getRoverId() + "]   Prioridade: " + assign.priority);
-            System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════\n");
-
-            // Cancelar timeout de espera se estava esperando
+            System.out. println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════\n");
+        
             ctx.setWaitingForMission(false);
-
-            // Confirmar recepção
-            System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar ACK para seq=" + msg.seq);
-            ctx.sendAck(msg.seq);
-
-            // Executar missão
-            executeMission(ctx, assign.missionId, assign);
-
-            // Pedir nova missão e configurar timeout
-            requestNewMissionWithTimeout(ctx);
+            
+            try {
+                ctx.sendAck(msg.seq);
+            } catch (IOException e) {
+                System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao enviar ACK: " + e. getMessage());
+                // Continua mesmo assim - a Nave-Mãe vai reenviar se não receber ACK
+            }
+        
+            final AssignMissionPayload missionPayload = assign;
+            final int missionId = assign. missionId;
+            
+            new Thread(() -> {
+                try {
+                    executeMission(ctx, missionId, missionPayload);
+                } catch (IOException e) {
+                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro na missão: " + e.getMessage());
+                }
+                
+                // ✅ SEMPRE tenta pedir nova missão, mesmo após erro
+                try {
+                    System.out.println("[Rover " + ctx.getRoverId() + "] Pedindo nova missão.. .");
+                    requestNewMissionWithTimeout(ctx);
+                } catch (IOException e) {
+                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao pedir missão: " + e.getMessage());
+                    ctx.setWaitingForMission(true);  // Fica a aguardar
+                }
+            }, "Mission-" + missionId).start();
         }
-
         /**
          * Pede nova missão e configura um timeout para voltar à base se não receber resposta
          */
         private void requestNewMissionWithTimeout(RoverContext ctx) throws IOException {
-            System.out.println("[Rover " + ctx.getRoverId() + "] ⏳ Pedindo nova missão...");
+            System.out.println("[Rover " + ctx.getRoverId() + "] ⏳ Pedindo nova missão.. .");
             
-            ctx.sendRequestMission();
+            int attempts = 0;
+            int maxAttempts = 5;
             
-            // Configurar flag e timestamp - o loop principal vai verificar o timeout
+            while (attempts < maxAttempts) {
+                attempts++;
+                try {
+                    ctx.sendRequestMission();
+                    ctx.setWaitingForMission(true);
+                    return;  // Sucesso, sair
+                } catch (IOException e) {
+                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao pedir missão (tentativa " + 
+                                      attempts + "/" + maxAttempts + "): " + e. getMessage());
+                    
+                    if (attempts < maxAttempts) {
+                        try {
+                            Thread.sleep(3000);  // Esperar 3 segundos
+                        } catch (InterruptedException ie) {
+                            Thread. currentThread().interrupt();
+                            break;
+                        }
+                    }
+                }
+            }
+            
+            // Se falhou todas as tentativas, fica a aguardar passivamente
+            System.out.println("[Rover " + ctx.getRoverId() + "] Não conseguiu pedir missão, aguardando.. .");
             ctx.setWaitingForMission(true);
         }
 

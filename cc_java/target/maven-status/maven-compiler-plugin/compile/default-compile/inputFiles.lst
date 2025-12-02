@@ -14,7 +14,6 @@
 /home/joao/Programação/uni/3ano/CC/CC_Fixe/cc_java/src/main/java/transport/Transport.java
 /home/joao/Programação/uni/3ano/CC/CC_Fixe/cc_java/src/main/java/common/payloads/MissionProgressPayload.java
 /home/joao/Programação/uni/3ano/CC/CC_Fixe/cc_java/src/main/java/rover/RoverMain.java
-/home/joao/Programação/uni/3ano/CC/CC_Fixe/cc_java/src/main/java/transport/TcpTransport.java
 /home/joao/Programação/uni/3ano/CC/CC_Fixe/cc_java/src/main/java/rover/TelemetryState.java
 /home/joao/Programação/uni/3ano/CC/CC_Fixe/cc_java/src/main/java/transport/TCPClient.java
 /home/joao/Programação/uni/3ano/CC/CC_Fixe/cc_java/src/main/java/common/parameters/CaptureParams.java
