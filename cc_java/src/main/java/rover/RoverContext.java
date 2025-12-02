@@ -292,6 +292,11 @@ public class RoverContext {
         System.out.println("[Rover " + roverId + "] Encerrado");
     }
 
+
+    public boolean isRunning() {
+        return running;
+    }
+
     public interface MessageHandler<T extends Payload> {
         void handle(RoverContext ctx, Message<T> msg) throws IOException;
     }

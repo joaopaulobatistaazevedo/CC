@@ -1,16 +1,16 @@
 package rover;
 
-import java.io.IOException;
+import java.io. IOException;
 
 import common.Config;
-import common.MessageFormat.Message;
-import common.MessageFormat.RoverStatus;
-import common.locations.Area;
-import common.locations.Coord;
-import common.parameters.CaptureParams;
-import common.parameters.SampleParams;
+import common. MessageFormat. Message;
+import common. MessageFormat.RoverStatus;
+import common. locations.Area;
+import common. locations.Coord;
+import common. parameters.CaptureParams;
+import common. parameters.SampleParams;
 import common.payloads.AssignMissionPayload;
-import rover.RoverContext.MessageHandler;
+import rover.RoverContext. MessageHandler;
 
 /**
  * Handlers de mensagens do Rover
@@ -28,7 +28,7 @@ public class RoverHandlers {
             }
         
             System.out.println("\n[Rover " + ctx.getRoverId() + "] ═══════════════════════════════");
-            System.out.println("[Rover " + ctx.getRoverId() + "] Missão " + assign. missionId + " recebida!");
+            System.out.println("[Rover " + ctx.getRoverId() + "] Missão " + assign.missionId + " recebida!");
             System.out.println("[Rover " + ctx.getRoverId() + "]   Task: " + assign. task);
             System.out.println("[Rover " + ctx.getRoverId() + "]   Duração: " + assign. durationSeconds + "s");
             System.out.println("[Rover " + ctx.getRoverId() + "]   Prioridade: " + assign.priority);
@@ -36,93 +36,87 @@ public class RoverHandlers {
         
             ctx.setWaitingForMission(false);
             
+            // Capturar erro no ACK e continuar
             try {
-                ctx.sendAck(msg.seq);
+                ctx. sendAck(msg.seq);
             } catch (IOException e) {
-                System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao enviar ACK: " + e. getMessage());
-                // Continua mesmo assim - a Nave-Mãe vai reenviar se não receber ACK
+                System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao enviar ACK: " + e.getMessage());
             }
         
             final AssignMissionPayload missionPayload = assign;
-            final int missionId = assign. missionId;
+            final int missionId = assign.missionId;
             
             new Thread(() -> {
                 try {
                     executeMission(ctx, missionId, missionPayload);
                 } catch (IOException e) {
-                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro na missão: " + e.getMessage());
+                    System.err. println("[Rover " + ctx.getRoverId() + "] Erro na missão: " + e.getMessage());
                 }
                 
-                // ✅ SEMPRE tenta pedir nova missão, mesmo após erro
-                try {
-                    System.out.println("[Rover " + ctx.getRoverId() + "] Pedindo nova missão.. .");
-                    requestNewMissionWithTimeout(ctx);
-                } catch (IOException e) {
-                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao pedir missão: " + e.getMessage());
-                    ctx.setWaitingForMission(true);  // Fica a aguardar
-                }
-            }, "Mission-" + missionId).start();
+                // SEMPRE tenta pedir nova missão
+                requestNewMissionWithRetry(ctx);
+            }, "Mission-" + missionId). start();
         }
+
         /**
-         * Pede nova missão e configura um timeout para voltar à base se não receber resposta
+         * Pede nova missão com retry limitado
          */
-        private void requestNewMissionWithTimeout(RoverContext ctx) throws IOException {
-            System.out.println("[Rover " + ctx.getRoverId() + "] ⏳ Pedindo nova missão.. .");
-            
+        private void requestNewMissionWithRetry(RoverContext ctx) {
             int attempts = 0;
-            int maxAttempts = 5;
+            int maxAttempts = 20;  // Máximo 20 tentativas (~1 minuto)
             
-            while (attempts < maxAttempts) {
+            while (ctx.isRunning() && attempts < maxAttempts) {
                 attempts++;
+                System.out.println("[Rover " + ctx.getRoverId() + "] ⏳ Pedindo missão...  (tentativa " + attempts + "/" + maxAttempts + ")");
+                
                 try {
                     ctx.sendRequestMission();
                     ctx.setWaitingForMission(true);
-                    return;  // Sucesso, sair
+                    System.out.println("[Rover " + ctx.getRoverId() + "] Pedido enviado ✓");
+                    return;  // Sucesso
                 } catch (IOException e) {
-                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao pedir missão (tentativa " + 
-                                      attempts + "/" + maxAttempts + "): " + e. getMessage());
-                    
-                    if (attempts < maxAttempts) {
-                        try {
-                            Thread.sleep(3000);  // Esperar 3 segundos
-                        } catch (InterruptedException ie) {
-                            Thread. currentThread().interrupt();
-                            break;
-                        }
+                    System.err. println("[Rover " + ctx.getRoverId() + "] Erro: " + e.getMessage());
+                    try {
+                        Thread.sleep(3000);  // Espera 3 segundos
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread(). interrupt();
+                        return;
                     }
                 }
             }
             
-            // Se falhou todas as tentativas, fica a aguardar passivamente
-            System.out.println("[Rover " + ctx.getRoverId() + "] Não conseguiu pedir missão, aguardando.. .");
-            ctx.setWaitingForMission(true);
+            // Se esgotou tentativas, voltar à base e aguardar
+            System.out.println("[Rover " + ctx.getRoverId() + "] ⚠️ Não conseguiu contactar Nave-Mãe após " + maxAttempts + " tentativas");
+            try {
+                handleMissionTimeout(ctx);
+            } catch (IOException e) {
+                System. err.println("[Rover " + ctx. getRoverId() + "] Erro ao voltar à base: " + e.getMessage());
+            }
         }
 
         /**
          * Chamado pelo loop principal quando timeout expira
          */
         public static void handleMissionTimeout(RoverContext ctx) throws IOException {
-            System.out.println("[Rover " + ctx.getRoverId() + "] ⏱️ Timeout - sem missões disponíveis");
+            System.out. println("[Rover " + ctx.getRoverId() + "] ⏱️ Timeout - sem missões disponíveis");
             
             Coord currentPos = ctx.getTelemetryState().getPosition();
             Coord base = new Coord(0, 0);
             
-            // Voltar à base se não estiver lá
-            if (!currentPos.equals(base)) {
-                System.out.println("[Rover " + ctx.getRoverId() + "] 🏠 Retornando à base...");
+            if (! currentPos.equals(base)) {
+                System.out.println("[Rover " + ctx.getRoverId() + "] 🏠 Retornando à base.. .");
                 travelToLocation(ctx, currentPos, base);
                 ctx.setPosition(base);
-                ctx.setStatus(RoverStatus.STATUS_READY);
+                ctx.setStatus(RoverStatus. STATUS_READY);
                 ctx.updateTelemetryState(base, RoverStatus.STATUS_READY,
                                         ctx.getTelemetryState().getBattery(), 0.0f, false);
                 System.out.println("[Rover " + ctx.getRoverId() + "] ✓ De volta à base");
             } else {
-                System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Já estou na base");
+                System.out. println("[Rover " + ctx.getRoverId() + "] ✓ Já estou na base");
             }
             
-            // NÃO pedir novamente - apenas aguardar passivamente
             ctx.setWaitingForMission(false);
-            System.out.println("[Rover " + ctx.getRoverId() + "] 💤 Aguardando atribuição de missão pela Mothership...");
+            System.out.println("[Rover " + ctx.getRoverId() + "] 💤 Aguardando atribuição de missão pela Mothership.. .");
         }
 
         private static void travelToLocation(RoverContext ctx, Coord start, Coord end) throws IOException {
@@ -133,14 +127,14 @@ public class RoverHandlers {
             if (distance < 1.0f) return;
         
             System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════════");
-            System.out.printf("[Rover %d] INICIANDO VIAGEM%n", ctx.getRoverId());
-            System.out.printf("[Rover %d] Distância: %.1f metros%n", ctx.getRoverId(), distance);
-            System.out.printf("[Rover %d] De (%.0f, %.0f) → (%.0f, %.0f)%n",  
-                    ctx.getRoverId(), start.x, start.y, end.x, end.y);
+            System. out.printf("[Rover %d] INICIANDO VIAGEM%n", ctx.getRoverId());
+            System.out.printf("[Rover %d] Distância: %.1f metros%n", ctx. getRoverId(), distance);
+            System. out.printf("[Rover %d] De (%.0f, %.0f) → (%.0f, %.0f)%n",  
+                    ctx.getRoverId(), start.x, start.y, end.x, end. y);
             System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════════\n");
         
             long travelTimeMs = (long) ((distance / Config.ROVER_SPEED) * 1000);
-            long startTime = System.currentTimeMillis();
+            long startTime = System. currentTimeMillis();
             long endTime = startTime + travelTimeMs;
         
             int lastLoggedPercent = -1;
@@ -154,7 +148,7 @@ public class RoverHandlers {
                     start.y + dy * progress
                 );
         
-                float currentBattery = ctx.getTelemetryState().getBattery();
+                float currentBattery = ctx. getTelemetryState().getBattery();
         
                 ctx.updateTelemetryState(
                     currentPos,
@@ -172,26 +166,21 @@ public class RoverHandlers {
                 }
         
                 try {
-                    Thread.sleep(Config.MOVEMENT_UPDATE_INTERVAL_MS);
+                    Thread. sleep(Config.MOVEMENT_UPDATE_INTERVAL_MS);
                 } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
+                    Thread.currentThread(). interrupt();
                     return;
                 }
             }
         
             ctx.setPosition(end);
-            ctx.updateTelemetryState(end, RoverStatus.STATUS_READY,
+            ctx.updateTelemetryState(end, RoverStatus. STATUS_READY,
                                     ctx.getTelemetryState().getBattery(), 0.0f, false);
             
-            System.out.printf("\n[Rover %d] ✓ Chegou ao destino (%.0f, %.0f)%n\n",  
-                    ctx.getRoverId(), end.x, end.y);
+            System.out. printf("\n[Rover %d] ✓ Chegou ao destino (%.0f, %. 0f)%n\n",  
+                    ctx. getRoverId(), end.x, end. y);
         }
 
-        // Continuação da classe AssignMissionHandler (adicionar no ficheiro RoverHandlers.java)
-
-        /**
-         * Gera summary de progresso baseado no tipo de missão e percentagem
-         */
         private String generateProgressSummary(AssignMissionPayload assign, int percent, RoverContext ctx) {
             switch (assign.task) {
                 case TASK_CAPTURE_IMAGES -> {
@@ -200,15 +189,15 @@ public class RoverHandlers {
                     int photosTaken = (photoCount * percent) / 100;
                     
                     if (percent == 0) {
-                        return String.format("Posicionando câmera e ajustando lentes...");
+                        return "Posicionando câmera e ajustando lentes...";
                     } else if (percent < 25) {
-                        return String.format("Capturando imagens... %d/%d fotos", photosTaken, photoCount);
+                        return String.format("Capturando imagens...  %d/%d fotos", photosTaken, photoCount);
                     } else if (percent < 50) {
                         return String.format("Processando imagens... %d/%d completas", photosTaken, photoCount);
                     } else if (percent < 75) {
                         return String.format("Analisando qualidade das fotos... %d/%d verificadas", photosTaken, photoCount);
                     } else if (percent < 100) {
-                        return String.format("Comprimindo dados para transmissão... %d%%", percent);
+                        return String. format("Comprimindo dados para transmissão... %d%%", percent);
                     } else {
                         return String.format("Captura concluída! %d imagens armazenadas", photoCount);
                     }
@@ -228,24 +217,24 @@ public class RoverHandlers {
                     } else if (percent < 100) {
                         return String.format("Finalizando mapeamento... %d%%", percent);
                     } else {
-                        return "Mapeamento completo! Mapa 3D gerado com sucesso";
+                        return "Mapeamento completo!  Mapa 3D gerado com sucesso";
                     }
                 }
                 
                 case TASK_COLLECT_SAMPLE -> {
                     SampleParams params = (SampleParams) assign.param;
-                    int sampleCount = params != null ? params.sampleCount : 3;
+                    int sampleCount = params != null ?  params.sampleCount : 3;
                     int samplesCollected = (sampleCount * percent) / 100;
                     
                     if (percent == 0) {
                         return "Preparando equipamento de perfuração...";
                     } else if (percent < 20) {
-                        return String.format("Analisando solo... identificando pontos de coleta");
+                        return "Analisando solo...  identificando pontos de coleta";
                     } else if (percent < 40) {
-                        return String.format("Perfurando... amostra %d/%d em progresso", 
+                        return String.format("Perfurando...  amostra %d/%d em progresso", 
                                             Math.min(samplesCollected + 1, sampleCount), sampleCount);
                     } else if (percent < 60) {
-                        return String.format("Extraindo amostras... %d/%d coletadas", samplesCollected, sampleCount);
+                        return String. format("Extraindo amostras...  %d/%d coletadas", samplesCollected, sampleCount);
                     } else if (percent < 80) {
                         return String.format("Armazenando amostras em containeres selados... %d/%d", 
                                             samplesCollected, sampleCount);
@@ -262,20 +251,20 @@ public class RoverHandlers {
                     } else if (percent < 20) {
                         return String.format("Medindo temperatura e pressão... %d%%", percent);
                     } else if (percent < 40) {
-                        return String.format("Analisando composição atmosférica... %d%%", percent);
+                        return String.format("Analisando composição atmosférica...  %d%%", percent);
                     } else if (percent < 60) {
-                        return String.format("Detectando padrões de vento... %d%%", percent);
+                        return String. format("Detectando padrões de vento... %d%%", percent);
                     } else if (percent < 80) {
                         return String.format("Monitorando níveis de radiação... %d%%", percent);
                     } else if (percent < 100) {
                         return String.format("Compilando dados meteorológicos... %d%%", percent);
                     } else {
-                        return "Análise meteorológica completa! Relatório gerado";
+                        return "Análise meteorológica completa!  Relatório gerado";
                     }
                 }
                 
                 default -> {
-                    return String.format("Executando missão... %d%%", percent);
+                    return String.format("Executando missão...  %d%%", percent);
                 }
             }
         }
@@ -288,12 +277,12 @@ public class RoverHandlers {
                         numFotos = ((CaptureParams) assign.param).photoCount;
                     }
                     return String.format("Rover %d capturou %d imagens de alta resolução na área %s.",
-                            ctx.getRoverId(), numFotos, assign.location != null ? assign.location.toString() : "desconhecida");
+                            ctx.getRoverId(), numFotos, assign.location != null ? assign.location. toString() : "desconhecida");
                 }
                     
                 case TASK_MAP_ZONE -> {
-                    return String.format("Rover %d completou o mapeamento 3D da zona %s. Modelo topográfico gerado.",
-                            ctx.getRoverId(), assign.location != null ? assign.location.toString() : "desconhecida");
+                    return String.format("Rover %d completou o mapeamento 3D da zona %s.  Modelo topográfico gerado.",
+                            ctx. getRoverId(), assign.location != null ?  assign.location.toString() : "desconhecida");
                 }
                     
                 case TASK_COLLECT_SAMPLE -> {
@@ -301,12 +290,12 @@ public class RoverHandlers {
                     if (assign.param instanceof SampleParams) {
                         numSamples = ((SampleParams) assign.param).sampleCount;
                     }
-                    return String.format("Rover %d coletou %d amostras geológicas em %s. Análise concluída.",
-                            ctx.getRoverId(), numSamples, assign.location != null ? assign.location.toString() : "desconhecida");
+                    return String.format("Rover %d coletou %d amostras geológicas em %s.  Análise concluída.",
+                            ctx.getRoverId(), numSamples, assign.location != null ? assign. location.toString() : "desconhecida");
                 }
                     
                 case TASK_WEATHER_ANALYSIS -> {
-                    return String.format("Rover %d finalizou análise meteorológica em %s. Condições atmosféricas registradas com sucesso.",
+                    return String.format("Rover %d finalizou análise meteorológica em %s. Condições atmosféricas registradas.",
                             ctx.getRoverId(), assign.location != null ? assign.location.toString() : "desconhecida");
                 }
                     
@@ -334,43 +323,43 @@ public class RoverHandlers {
             Coord targetPos = getTargetPosition(assign);
         
             System.out.println("[Rover " + ctx.getRoverId() + "] Posição atual: " + startPos);
-            System.out.println("[Rover " + ctx.getRoverId() + "] Destino: " + targetPos);
+            System.out. println("[Rover " + ctx.getRoverId() + "] Destino: " + targetPos);
         
-            if (!startPos.equals(targetPos)) {
+            if (! startPos.equals(targetPos)) {
                 travelToLocation(ctx, startPos, targetPos);
                 ctx.setPosition(targetPos); 
             } else {
                 System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Já estou no local da missão!");
             }
             
-            System.out.println("[Rover " + ctx.getRoverId() + "] Executando missão " + missionId + "...");
+            System.out.println("[Rover " + ctx.getRoverId() + "] Executando missão " + missionId + ".. .");
             
-            ctx.setStatus(RoverStatus.STATUS_BUSY);
+            ctx.setStatus(RoverStatus. STATUS_BUSY);
 
-            int totalUpdates = assign.durationSeconds / assign.updateIntervalSeconds;
-            if (totalUpdates == 0)
-                totalUpdates = 1;
+            int totalUpdates = assign. durationSeconds / assign.updateIntervalSeconds;
+            if (totalUpdates == 0) totalUpdates = 1;
 
             System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " totalUpdates=" + totalUpdates + 
-                             " (duração=" + assign.durationSeconds + "s, intervalo=" + assign.updateIntervalSeconds + "s)");
+                             " (duração=" + assign.durationSeconds + "s, intervalo=" + assign. updateIntervalSeconds + "s)");
     
             for (int i = 0; i <= totalUpdates; i++) {
                 int percent = (i * 100) / totalUpdates;
                 String progressSummary = generateProgressSummary(assign, percent, ctx);
                 
-                System.out.printf("[Rover %d] %s (%d%%)%n", ctx.getRoverId(), progressSummary, percent);
+                System.out. printf("[Rover %d] %s (%d%%)%n", ctx.getRoverId(), progressSummary, percent);
                 
-                System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar progresso: " + percent + "% - " + progressSummary);
-                if (!ctx.sendProgress(missionId, percent, progressSummary)) {
-                    System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao enviar progresso");
-                    return;
+                // Ignorar erro ao enviar progresso, continuar a missão
+                try {
+                    ctx.sendProgress(missionId, percent, progressSummary);
+                } catch (IOException e) {
+                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao enviar progresso: " + e.getMessage());
                 }
 
                 if (i < totalUpdates) {
                     try {
-                        Thread.sleep(assign.updateIntervalSeconds * 1000L);
+                        Thread.sleep(assign. updateIntervalSeconds * 1000L);
                     } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
+                        Thread.currentThread(). interrupt();
                         System.out.println("[Rover " + ctx.getRoverId() + "] Missão interrompida");
                         return;
                     }
@@ -378,14 +367,30 @@ public class RoverHandlers {
             }
 
             String finalSummary = generateFinalSummary(ctx, assign);
-            System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar complete: " + finalSummary);
-            if (!ctx.sendComplete(missionId, finalSummary)) {
-                System.out.println("[Rover " + ctx.getRoverId() + "] ERRO ao enviar conclusão");
-                return;
+            System. out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar complete: " + finalSummary);
+            
+            // Tentar enviar complete várias vezes
+            boolean sent = false;
+            for (int attempt = 1; attempt <= 5 && !sent; attempt++) {
+                try {
+                    sent = ctx.sendComplete(missionId, finalSummary);
+                    if (sent) {
+                        System. out.println("[Rover " + ctx. getRoverId() + "] ✓ Missão " + missionId + " concluída!");
+                        break;
+                    }
+                } catch (IOException e) {
+                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao enviar conclusão (tentativa " + attempt + "/5): " + e.getMessage());
+                    try { 
+                        Thread.sleep(2000); 
+                    } catch (InterruptedException ie) { 
+                        break; 
+                    }
+                }
             }
-
-            System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Missão " + missionId + " concluída!");
+            
+            if (!sent) {
+                System. out.println("[Rover " + ctx. getRoverId() + "] ⚠️ Não conseguiu confirmar conclusão da missão " + missionId + ", mas continuando.. .");
+            }
         }
     }
 }
-    

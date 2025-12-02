@@ -19,18 +19,20 @@ java -jar meu-projeto-1.0-SNAPSHOT-mothership.jar
 ### Terminal 2+: Rovers
 
 ```bash
-<<<<<<< HEAD
+
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 1 6001 10.0.10.1  CAMERA DRILL
 java -jar CORE/volume//meu-projeto-1.0-SNAPSHOT-rover.jar 2 6002 127.0.0.1
  CAMERA ANALYSIS
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 3 6003 CAMERA WEATHER
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 4 6004 CAMERA DRILL ANALYSIS
 =======
+
+
+
 java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 1 6001 10.0.10.1  CAMERA DRILL
 java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 2 6002 CAMERA ANALYSIS
 java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 3 6003 CAMERA WEATHER
 java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 4 6004 CAMERA DRILL ANALYSIS
->>>>>>> 2962e9024712f48101246956e1b130d3f3dcec56
 ```
 
 ## 🧹 Limpeza
