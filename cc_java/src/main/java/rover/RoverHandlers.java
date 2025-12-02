@@ -127,10 +127,10 @@ public class RoverHandlers {
             if (distance < 1.0f) return;
         
             System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════════");
-            System. out.printf("[Rover %d] INICIANDO VIAGEM%n", ctx.getRoverId());
-            System.out.printf("[Rover %d] Distância: %.1f metros%n", ctx. getRoverId(), distance);
-            System. out.printf("[Rover %d] De (%.0f, %.0f) → (%.0f, %.0f)%n",  
-                    ctx.getRoverId(), start.x, start.y, end.x, end. y);
+            System.out.printf("[Rover %d] INICIANDO VIAGEM%n", ctx.getRoverId());
+System.out.printf("[Rover %d] Distancia: %.1f metros%n", ctx. getRoverId(), distance);
+System.out.printf("[Rover %d] De (%.0f, %.0f) -> (%.0f, %.0f)%n", 
+ctx.getRoverId(), start.x, start.y, end.x, end.y); 
             System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════════\n");
         
             long travelTimeMs = (long) ((distance / Config.ROVER_SPEED) * 1000);
@@ -177,7 +177,7 @@ public class RoverHandlers {
             ctx.updateTelemetryState(end, RoverStatus. STATUS_READY,
                                     ctx.getTelemetryState().getBattery(), 0.0f, false);
             
-            System.out. printf("\n[Rover %d] ✓ Chegou ao destino (%.0f, %. 0f)%n\n",  
+            System.out. printf("\n[Rover %d] ✓ Chegou ao destino (%.0f, %.0f)%n\n",  
                     ctx. getRoverId(), end.x, end. y);
         }
 
