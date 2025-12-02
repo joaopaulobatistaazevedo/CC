@@ -46,32 +46,37 @@ public class RoverContext {
     private final AtomicReference<Long> missionRequestTime;
 
     public RoverContext(int roverId, int roverPort, List<RoverCapability> capabilitiesArray, int capCount,
-            String mothershipIp, int mothershipPort) throws IOException {
-        this.roverId = roverId;
+        String mothershipIp, int mothershipPort) throws IOException {
+    this.roverId = roverId;
 
-        this.capabilities = new ArrayList<>();
-        for (int i = 0; i < capCount; i++) {
-            this.capabilities.add(capabilitiesArray.get(i));
-        }
-
-        this.handlers = new HashMap<>();
-        this.running = true;
-
-        this.lastSeqFromServer = new AtomicInteger(0);
-        this.lastSeqSent = new AtomicInteger(0);
-        this.missionRequestTime = new AtomicReference<>(null);
-
-        Transport transport = new UdpTransport();
-        transport.init(roverPort);
-        this.protocol = new ProtocolContext(transport, Config.ACK_TIMEOUT_SECONDS, Config.MAX_RETRIES);
-
-        this.telemetryState = new TelemetryState();
-        this.mothershipAddr = new InetSocketAddress(mothershipIp, mothershipPort);
-        ProtocoloTSClient protoTS = new ProtocoloTSClient(roverId, mothershipAddr);
-        this.telemetryStream = new TelemetryStream(roverId, telemetryState, protoTS);
-        this.telemetryStream.start();
+    this.capabilities = new ArrayList<>();
+    for (int i = 0; i < capCount; i++) {
+        this.capabilities.add(capabilitiesArray. get(i));
     }
 
+    this.handlers = new HashMap<>();
+    this. running = true;
+
+    this.lastSeqFromServer = new AtomicInteger(0);
+    this. lastSeqSent = new AtomicInteger(0);
+    this.missionRequestTime = new AtomicReference<>(null);
+
+    Transport transport = new UdpTransport();
+    transport.init(roverPort);
+    this.protocol = new ProtocolContext(transport, Config.ACK_TIMEOUT_SECONDS, Config.MAX_RETRIES);
+
+    this.telemetryState = new TelemetryState();
+    
+    // Endereço UDP para mensagens
+    this.mothershipAddr = new InetSocketAddress(mothershipIp, mothershipPort);
+    
+    // ✅ CORREÇÃO: Endereço TCP separado para telemetria
+    InetSocketAddress telemetryAddr = new InetSocketAddress(mothershipIp, Config.MOTHERSHIP_TCP_PORT);
+    ProtocoloTSClient protoTS = new ProtocoloTSClient(roverId, telemetryAddr);
+    
+    this.telemetryStream = new TelemetryStream(roverId, telemetryState, protoTS);
+    this.telemetryStream.start();
+}
     public int getRoverId() {
         return roverId;
     }
@@ -199,15 +204,33 @@ public class RoverContext {
         for (RoverCapability cap : capabilities) {
             System.out.print(cap.name() + " ");
         }
-        System.out.println();
-
-        if (!sendRequestMission()) {
-            System.out.println("[Rover " + roverId + "] ERRO: Não foi possível registar");
-            return;
+        System. out.println();
+    
+        // ✅ TENTAR VÁRIAS VEZES, NÃO DESISTIR
+        int registerAttempts = 0;
+        int maxRegisterAttempts = 3;
+        boolean registered = false;
+        
+        while (! registered && registerAttempts < maxRegisterAttempts) {
+            registerAttempts++;
+            System.out.println("[Rover " + roverId + "] Tentativa de registo " + registerAttempts + "/" + maxRegisterAttempts);
+            
+            if (sendRequestMission()) {
+                registered = true;
+                System.out.println("[Rover " + roverId + "] Pedido de missão enviado ✓");
+            } else {
+                System. out.println("[Rover " + roverId + "] Falha no registo, tentando novamente.. .");
+                try {
+                    Thread.sleep(2000);  // Espera 2 segundos antes de tentar novamente
+                } catch (InterruptedException e) {
+                    Thread. currentThread().interrupt();
+                }
+            }
         }
-
+    
+        // ✅ CONTINUAR A ESCUTAR MESMO SE FALHOU O REGISTO
+        // (a Nave-Mãe pode ter recebido o pedido mesmo sem ACK)
         System.out.println("[Rover " + roverId + "] Aguardando missões...\n");
-
         setWaitingForMission(true);
 
         while (running) {
@@ -267,6 +290,11 @@ public class RoverContext {
         protocol.close();
         telemetryStream.stop();
         System.out.println("[Rover " + roverId + "] Encerrado");
+    }
+
+
+    public boolean isRunning() {
+        return running;
     }
 
     public interface MessageHandler<T extends Payload> {

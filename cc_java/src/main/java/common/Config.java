@@ -45,10 +45,10 @@ public final class Config {
     // ==================== PROTOCOLO ====================
     
     /** Timeout para receber ACK (segundos) */
-    public static final int ACK_TIMEOUT_SECONDS = 10;
+    public static final int ACK_TIMEOUT_SECONDS = 15;
     
     /** Número máximo de retransmissões */
-    public static final int MAX_RETRIES = 5;
+    public static final int MAX_RETRIES = 10;
     
     /** Sequência inicial de mensagens */
     public static final int INITIAL_SEQUENCE = 1;
