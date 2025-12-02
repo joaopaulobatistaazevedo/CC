@@ -87,7 +87,7 @@ public final class Config {
     // ==================== TELEMETRIA - BATERIA ====================
 
     /** Bateria inicial (%) */
-    public static final float BATTERY_INITIAL = 15.0f;  // ← TESTE: Bateria começa baixa
+    public static final float BATTERY_INITIAL = 11.0f;  // ← TESTE: Bateria começa baixa
 
     /** Capacidade total da bateria (Wh - Watt-hora) */
     public static final float BATTERY_CAPACITY_WH = 1000.0f;
@@ -107,8 +107,8 @@ public final class Config {
     public static final float CONSUMPTION_MISSION_MAX = 70.0f;
 
     /** Consumo em movimento (Watts) */
-    public static final float CONSUMPTION_MOVING_MIN = 300.0f;  // ← TESTE: Consumo alto
-    public static final float CONSUMPTION_MOVING_MAX = 400.0f;  // ← TESTE: Consumo alto
+    public static final float CONSUMPTION_MOVING_MIN = 900.0f;  // ← TESTE: Consumo alto
+    public static final float CONSUMPTION_MOVING_MAX = 950.0f;  // ← TESTE: Consumo alto
     
     // ==================== TELEMETRIA - TEMPERATURA ====================
     
