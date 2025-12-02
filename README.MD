@@ -13,17 +13,24 @@ mvn package
 ### Terminal 1: Nave-Mãe
 
 ```bash
-java -jar target/meu-projeto-1.0-SNAPSHOT-mothership.jar
+java -jar meu-projeto-1.0-SNAPSHOT-mothership.jar
 ```
 
 ### Terminal 2+: Rovers
 
 ```bash
+<<<<<<< HEAD
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 1 6001 10.0.10.1  CAMERA DRILL
 java -jar CORE/volume//meu-projeto-1.0-SNAPSHOT-rover.jar 2 6002 127.0.0.1
  CAMERA ANALYSIS
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 3 6003 CAMERA WEATHER
 java -jar target/meu-projeto-1.0-SNAPSHOT-rover.jar 4 6004 CAMERA DRILL ANALYSIS
+=======
+java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 1 6001 10.0.10.1  CAMERA DRILL
+java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 2 6002 CAMERA ANALYSIS
+java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 3 6003 CAMERA WEATHER
+java -jar meu-projeto-1.0-SNAPSHOT-rover.jar 4 6004 CAMERA DRILL ANALYSIS
+>>>>>>> 2962e9024712f48101246956e1b130d3f3dcec56
 ```
 
 ## 🧹 Limpeza
@@ -89,16 +96,7 @@ RoverContext ctx = new RoverContext(
 ```
 
 ```bash
-# 2. Compilar
-cd cc_java && mvn clean package && cd ..
+cd CC_Fixe
+chmod +x ./run-project.sh
+./run-project.sh
 
-# 3. Copiar tudo
-setup.sh   (fora do core)
-
-# 4. Rebuild Docker
-cd ~/home/CC_FIXE/CORE
-docker-compose down && docker-compose up --build -d
-
-# 5. Abrir CORE
-./core-gui
-```
