@@ -53,9 +53,23 @@ public class RoverHandlers {
                     System.err. println("[Rover " + ctx.getRoverId() + "] Erro na missão: " + e.getMessage());
                 }
                 
+                // Verificar se há missão abortada para retomar
+                if (ctx.hasAbortedMission()) {
+                    System.out.println("[Rover " + ctx.getRoverId() + "] 🔄 Há missão abortada! Retomando...");
+                    try {
+                        Integer abortedId = ctx.getAbortedMissionId();
+                        AssignMissionPayload abortedPayload = (AssignMissionPayload) ctx.getAbortedMissionPayload();
+                        if (abortedId != null && abortedPayload != null) {
+                            executeMission(ctx, abortedId, abortedPayload);
+                        }
+                    } catch (IOException e) {
+                        System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao retomar missão: " + e.getMessage());
+                    }
+                }
+
                 // SEMPRE tenta pedir nova missão
                 requestNewMissionWithRetry(ctx);
-            }, "Mission-" + missionId). start();
+            }, "Mission-" + missionId).start();
         }
 
         /**
@@ -440,7 +454,19 @@ public class RoverHandlers {
                         // Verificar se bateria ficou muito baixa
                         if (ctx.getTelemetryState().isBatteryLow()) {
                             System.out.println("[Rover " + ctx.getRoverId() + "] ⚠️ BATERIA CRÍTICA! Abortando missão e voltando para base...");
+
+                            // Guardar missão abortada para retomar depois
+                            ctx.setAbortedMission(missionId, assign, i);
+                            System.out.println("[Rover " + ctx.getRoverId() + "] 💾 Missão " + missionId + " guardada para retomar (progresso: " + percent + "%)");
+
                             returnToBaseAndCharge(ctx);
+
+                            // Retomar missão após recarga
+                            if (ctx.hasAbortedMission()) {
+                                System.out.println("[Rover " + ctx.getRoverId() + "] 🔄 Retomando missão " + missionId + " do ponto " + percent + "%...");
+                                // Continuar do ponto onde parou
+                                continue;
+                            }
                             return;
                         }
 
@@ -454,7 +480,7 @@ public class RoverHandlers {
 
             String finalSummary = generateFinalSummary(ctx, assign);
             System. out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar complete: " + finalSummary);
-            
+
             // Tentar enviar complete várias vezes
             boolean sent = false;
             for (int attempt = 1; attempt <= 5 && !sent; attempt++) {
@@ -462,18 +488,20 @@ public class RoverHandlers {
                     sent = ctx.sendComplete(missionId, finalSummary);
                     if (sent) {
                         System. out.println("[Rover " + ctx. getRoverId() + "] ✓ Missão " + missionId + " concluída!");
+                        // Limpar missão abortada se existir
+                        ctx.clearAbortedMission();
                         break;
                     }
                 } catch (IOException e) {
                     System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao enviar conclusão (tentativa " + attempt + "/5): " + e.getMessage());
-                    try { 
-                        Thread.sleep(2000); 
-                    } catch (InterruptedException ie) { 
-                        break; 
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException ie) {
+                        break;
                     }
                 }
             }
-            
+
             if (!sent) {
                 System. out.println("[Rover " + ctx. getRoverId() + "] ⚠️ Não conseguiu confirmar conclusão da missão " + missionId + ", mas continuando.. .");
             }
