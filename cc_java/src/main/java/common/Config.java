@@ -72,23 +72,43 @@ public final class Config {
     
     /** Percentual de progresso para log (a cada 10%) */
     public static final int PROGRESS_LOG_INTERVAL = 10;
-    
+
+    // ==================== BASE DE RECARGA ====================
+
+    /** Coordenada X da base de recarga */
+    public static final float BASE_CHARGING_X = 0.0f;
+
+    /** Coordenada Y da base de recarga */
+    public static final float BASE_CHARGING_Y = 0.0f;
+
+    /** Raio de proximidade para considerar que rover está na base (metros) */
+    public static final float BASE_PROXIMITY_RADIUS = 5.0f;
+
     // ==================== TELEMETRIA - BATERIA ====================
-    
+
     /** Bateria inicial (%) */
-    public static final float BATTERY_INITIAL = 100.0f;
-    
+    public static final float BATTERY_INITIAL = 11.0f;  // ← TESTE: Bateria começa baixa
+
+    /** Capacidade total da bateria (Wh - Watt-hora) */
+    public static final float BATTERY_CAPACITY_WH = 1000.0f;
+
+    /** Nível crítico de bateria (%) - rover volta para base */
+    public static final float BATTERY_LOW_THRESHOLD = 10.0f;
+
+    /** Taxa de recarga na base (% por hora) */
+    public static final float BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR = 3000.0f; // Recarga rápida: ~2 min para 100%
+
     /** Consumo em idle (Watts) */
     public static final float CONSUMPTION_IDLE_MIN = 20.0f;
     public static final float CONSUMPTION_IDLE_MAX = 30.0f;
-    
+
     /** Consumo em missão (Watts) */
     public static final float CONSUMPTION_MISSION_MIN = 50.0f;
     public static final float CONSUMPTION_MISSION_MAX = 70.0f;
-    
+
     /** Consumo em movimento (Watts) */
-    public static final float CONSUMPTION_MOVING_MIN = 80.0f;
-    public static final float CONSUMPTION_MOVING_MAX = 100.0f;
+    public static final float CONSUMPTION_MOVING_MIN = 900.0f;  // ← TESTE: Consumo alto
+    public static final float CONSUMPTION_MOVING_MAX = 950.0f;  // ← TESTE: Consumo alto
     
     // ==================== TELEMETRIA - TEMPERATURA ====================
     

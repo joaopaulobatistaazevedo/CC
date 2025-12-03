@@ -160,6 +160,63 @@ public class TelemetryState {
     }
 
     /**
+     * Consome bateria baseado na atividade atual
+     * @param deltaTimeSeconds tempo decorrido desde última atualização (segundos)
+     */
+    public synchronized void consumeBattery(float deltaTimeSeconds) {
+        if (battery <= 0) {
+            battery = 0;
+            return;
+        }
+
+        // Atualizar consumo baseado no estado atual
+        boolean moving = (speed > 0.1f);
+        updateConsumption(moving);
+
+        // Calcular energia consumida (Wh = Watts × horas)
+        // Assumindo capacidade de bateria de 1000Wh (100% = 1000Wh)
+        float energyConsumed = consumption * (deltaTimeSeconds / 3600.0f); // Wh
+        float batteryDrain = (energyConsumed / Config.BATTERY_CAPACITY_WH) * 100.0f; // %
+
+        battery = Math.max(0, battery - batteryDrain);
+    }
+
+    /**
+     * Recarrega bateria quando rover está na base
+     * @param deltaTimeSeconds tempo decorrido desde última atualização (segundos)
+     */
+    public synchronized void rechargeBattery(float deltaTimeSeconds) {
+        if (battery >= 100.0f) {
+            battery = 100.0f;
+            return;
+        }
+
+        // Taxa de recarga em % por hora
+        float rechargeRate = Config.BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR;
+        float recharge = rechargeRate * (deltaTimeSeconds / 3600.0f);
+
+        battery = Math.min(100.0f, battery + recharge);
+    }
+
+    /**
+     * Verifica se rover está na base de recarga
+     */
+    public synchronized boolean isAtChargingBase() {
+        Coord base = new Coord(Config.BASE_CHARGING_X, Config.BASE_CHARGING_Y);
+        float dx = position.x - base.x;
+        float dy = position.y - base.y;
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        return distance <= Config.BASE_PROXIMITY_RADIUS;
+    }
+
+    /**
+     * Verifica se bateria está criticamente baixa
+     */
+    public synchronized boolean isBatteryLow() {
+        return battery <= Config.BATTERY_LOW_THRESHOLD;
+    }
+
+    /**
      * Gera snapshot consistente do estado atual
      */
     public synchronized TelemetryPayload toPayload() {

@@ -45,6 +45,11 @@ public class RoverContext {
     // Controle de timeout thread-safe
     private final AtomicReference<Long> missionRequestTime;
 
+    // Missão abortada para retomar após recarga
+    private volatile Integer abortedMissionId;
+    private volatile Object abortedMissionPayload;
+    private volatile Integer abortedMissionProgress;
+
     public RoverContext(int roverId, int roverPort, List<RoverCapability> capabilitiesArray, int capCount,
         String mothershipIp, int mothershipPort) throws IOException {
     this.roverId = roverId;
@@ -295,6 +300,35 @@ public class RoverContext {
 
     public boolean isRunning() {
         return running;
+    }
+
+    // Métodos para gerenciar missão abortada
+    public void setAbortedMission(int missionId, Object payload, int progress) {
+        this.abortedMissionId = missionId;
+        this.abortedMissionPayload = payload;
+        this.abortedMissionProgress = progress;
+    }
+
+    public Integer getAbortedMissionId() {
+        return abortedMissionId;
+    }
+
+    public Object getAbortedMissionPayload() {
+        return abortedMissionPayload;
+    }
+
+    public Integer getAbortedMissionProgress() {
+        return abortedMissionProgress;
+    }
+
+    public void clearAbortedMission() {
+        this.abortedMissionId = null;
+        this.abortedMissionPayload = null;
+        this.abortedMissionProgress = null;
+    }
+
+    public boolean hasAbortedMission() {
+        return abortedMissionId != null;
     }
 
     public interface MessageHandler<T extends Payload> {
