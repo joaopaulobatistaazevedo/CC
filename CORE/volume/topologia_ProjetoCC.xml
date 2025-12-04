@@ -62,7 +62,7 @@
         <service name="OSPFv2"/>
       </services>
     </device>
-    <device id="1" name="NaveMae" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
+    <device id="1" name="NaveMae" icon="/volume/icons/mothership.png" canvas="1" type="router" class="" image="" compose="" compose_name="">
       <position x="456.0707092285156" y="258.9696960449219" lat="47.576812413038546" lon="-122.1261787894189" alt="2.0"/>
       <services>
         <service name="zebra"/>
@@ -71,7 +71,7 @@
         <service name="OSPFv2"/>
       </services>
     </device>
-    <device id="2" name="Rover1" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
+    <device id="2" name="Rover1" icon="/volume/icons/rover.png" canvas="1" type="router" class="" image="" compose="" compose_name="">
       <position x="244.0" y="594.0" lat="47.573766876117446" lon="-122.1290363848101" alt="2.0"/>
       <services>
         <service name="zebra"/>
@@ -80,7 +80,7 @@
         <service name="OSPFv2"/>
       </services>
     </device>
-    <device id="13" name="Rover2" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
+    <device id="13" name="Rover2" icon="/volume/icons/rover.png" canvas="1" type="router" class="" image="" compose="" compose_name="">
       <position x="378.0" y="594.0" lat="47.573766876117446" lon="-122.12723077108902" alt="2.0"/>
       <services>
         <service name="zebra"/>
@@ -89,7 +89,7 @@
         <service name="OSPFv2"/>
       </services>
     </device>
-    <device id="14" name="Rover3" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
+    <device id="14" name="Rover3" icon="/volume/icons/rover.png" canvas="1" type="router" class="" image="" compose="" compose_name="">
       <position x="538.0" y="594.0" lat="47.573766876117446" lon="-122.12507481440713" alt="2.0"/>
       <services>
         <service name="zebra"/>
@@ -98,7 +98,7 @@
         <service name="OSPFv2"/>
       </services>
     </device>
-    <device id="15" name="Rover4" icon="" canvas="1" type="router" class="" image="" compose="" compose_name="">
+    <device id="15" name="Rover4" icon="/volume/icons/rover.png" canvas="1" type="router" class="" image="" compose="" compose_name="">
       <position x="674.0" y="594.0" lat="47.573766876117446" lon="-122.12324225122754" alt="2.0"/>
       <services>
         <service name="zebra"/>
