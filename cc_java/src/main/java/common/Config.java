@@ -86,29 +86,29 @@ public final class Config {
 
     // ==================== TELEMETRIA - BATERIA ====================
 
-    /** Bateria inicial (%) */
-    public static final float BATTERY_INITIAL = 11.0f;  // ← TESTE: Bateria começa baixa
+    /** ✅ Bateria inicial (%) - COMEÇA CHEIA */
+    public static final float BATTERY_INITIAL = 100.0f;
 
     /** Capacidade total da bateria (Wh - Watt-hora) */
     public static final float BATTERY_CAPACITY_WH = 1000.0f;
 
     /** Nível crítico de bateria (%) - rover volta para base */
-    public static final float BATTERY_LOW_THRESHOLD = 10.0f;
+    public static final float BATTERY_LOW_THRESHOLD = 30.0f;  // Aumentado para 30%
 
     /** Taxa de recarga na base (% por hora) */
     public static final float BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR = 3000.0f; // Recarga rápida: ~2 min para 100%
 
-    /** Consumo em idle (Watts) */
-    public static final float CONSUMPTION_IDLE_MIN = 20.0f;
-    public static final float CONSUMPTION_IDLE_MAX = 30.0f;
+    /** ✅ Consumo em idle (Watts) - MUITO AUMENTADO */
+    public static final float CONSUMPTION_IDLE_MIN = 4000.0f;     // 200W
+    public static final float CONSUMPTION_IDLE_MAX = 5000.0f;     // 300W
 
-    /** Consumo em missão (Watts) */
-    public static final float CONSUMPTION_MISSION_MIN = 50.0f;
-    public static final float CONSUMPTION_MISSION_MAX = 70.0f;
+    /** ✅ Consumo em missão (Watts) - EXTREMAMENTE AUMENTADO */
+    public static final float CONSUMPTION_MISSION_MIN = 15000.0f;   // 800W
+    public static final float CONSUMPTION_MISSION_MAX = 20000.0f;  // 1000W
 
-    /** Consumo em movimento (Watts) */
-    public static final float CONSUMPTION_MOVING_MIN = 900.0f;  // ← TESTE: Consumo alto
-    public static final float CONSUMPTION_MOVING_MAX = 950.0f;  // ← TESTE: Consumo alto
+    /** ✅ Consumo em movimento (Watts) - CONSUMO MASSIVO */
+    public static final float CONSUMPTION_MOVING_MIN = 40000.0f;   // 5000W (5kW!)
+    public static final float CONSUMPTION_MOVING_MAX = 50000.0f;   // 6000W (6kW!)
     
     // ==================== TELEMETRIA - TEMPERATURA ====================
     

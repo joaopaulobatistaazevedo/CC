@@ -1,16 +1,16 @@
 package rover;
 
-import java.io. IOException;
+import java.io.IOException;
 
 import common.Config;
-import common. MessageFormat. Message;
-import common. MessageFormat.RoverStatus;
-import common. locations.Area;
-import common. locations.Coord;
-import common. parameters.CaptureParams;
-import common. parameters.SampleParams;
+import common.MessageFormat.Message;
+import common.MessageFormat.RoverStatus;
+import common.locations.Area;
+import common.locations.Coord;
+import common.parameters.CaptureParams;
+import common.parameters.SampleParams;
 import common.payloads.AssignMissionPayload;
-import rover.RoverContext. MessageHandler;
+import rover.RoverContext.MessageHandler;
 
 /**
  * Handlers de mensagens do Rover
@@ -26,23 +26,78 @@ public class RoverHandlers {
                 System.err.println("[Rover " + ctx.getRoverId() + "] ERRO: Payload vazio");
                 return;
             }
-        
-            System.out.println("\n[Rover " + ctx.getRoverId() + "] ═══════════════════════════════");
+
+            System.out.println("\n[Rover " + ctx.getRoverId() + "] ╔═══════════════════════════════════╗");
             System.out.println("[Rover " + ctx.getRoverId() + "] Missão " + assign.missionId + " recebida!");
-            System.out.println("[Rover " + ctx.getRoverId() + "]   Task: " + assign. task);
-            System.out.println("[Rover " + ctx.getRoverId() + "]   Duração: " + assign. durationSeconds + "s");
+            System.out.println("[Rover " + ctx.getRoverId() + "]   Task: " + assign.task);
+            System.out.println("[Rover " + ctx.getRoverId() + "]   Duração: " + assign.durationSeconds + "s");
             System.out.println("[Rover " + ctx.getRoverId() + "]   Prioridade: " + assign.priority);
-            System.out. println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════\n");
-        
+            System.out.println("[Rover " + ctx.getRoverId() + "] ╚═══════════════════════════════════╝\n");
+
             ctx.setWaitingForMission(false);
+
+            // ✅ VERIFICAR BATERIA ANTES DE ACEITAR A MISSÃO
+            Coord missionLocation = getTargetPosition(assign);
             
-            // Capturar erro no ACK e continuar
-            try {
-                ctx. sendAck(msg.seq);
-            } catch (IOException e) {
-                System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao enviar ACK: " + e.getMessage());
+            boolean hasSufficientBattery = ctx.getTelemetryState().hasSufficientBatteryForMission(
+                missionLocation,
+                assign.durationSeconds
+            );
+
+            if (!hasSufficientBattery) {
+                System.out.println("[Rover " + ctx.getRoverId() + 
+                                 "] ⚠️ BATERIA INSUFICIENTE para completar missão " + 
+                                 assign.missionId);
+                System.out.println("[Rover " + ctx.getRoverId() + 
+                                 "] 🔋 Indo recarregar antes de aceitar missão...\n");
+                
+                // Enviar ACK mesmo assim (missão foi recebida)
+                try {
+                    ctx.sendAck(msg.seq);
+                } catch (IOException e) {
+                    System.err.println("[Rover] Erro ao enviar ACK: " + e.getMessage());
+                }
+
+                // Criar thread para recarregar e depois executar missão
+                final AssignMissionPayload missionPayload = assign;
+                final int missionId = assign.missionId;
+                
+                new Thread(() -> {
+                    try {
+                        // 1. Ir recarregar
+                        returnToBaseAndCharge(ctx);
+                        
+                        // 2. Verificar novamente se agora tem bateria
+                        if (ctx.getTelemetryState().hasSufficientBatteryForMission(
+                                missionLocation, assign.durationSeconds)) {
+                            
+                            System.out.println("[Rover " + ctx.getRoverId() + 
+                                             "] ✅ Bateria recarregada! Iniciando missão " + 
+                                             missionId);
+                            executeMission(ctx, missionId, missionPayload);
+                        } else {
+                            System.err.println("[Rover " + ctx.getRoverId() + 
+                                              "] ❌ ERRO: Mesmo após recarga, bateria insuficiente!");
+                        }
+                        
+                    } catch (IOException e) {
+                        System.err.println("[Rover] Erro: " + e.getMessage());
+                    }
+                    
+                    requestNewMissionWithRetry(ctx);
+                    
+                }, "Mission-" + missionId + "-PreCharge").start();
+                
+                return;
             }
-        
+
+            // ✅ BATERIA SUFICIENTE - Aceitar e executar normalmente
+            try {
+                ctx.sendAck(msg.seq);
+            } catch (IOException e) {
+                System.err.println("[Rover] Erro ao enviar ACK: " + e.getMessage());
+            }
+
             final AssignMissionPayload missionPayload = assign;
             final int missionId = assign.missionId;
             
@@ -50,10 +105,10 @@ public class RoverHandlers {
                 try {
                     executeMission(ctx, missionId, missionPayload);
                 } catch (IOException e) {
-                    System.err. println("[Rover " + ctx.getRoverId() + "] Erro na missão: " + e.getMessage());
+                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro na missão: " + e.getMessage());
                 }
                 
-                // Verificar se há missão abortada para retomar
+                // Verificar missão abortada
                 if (ctx.hasAbortedMission()) {
                     System.out.println("[Rover " + ctx.getRoverId() + "] 🔄 Há missão abortada! Retomando...");
                     try {
@@ -63,11 +118,10 @@ public class RoverHandlers {
                             executeMission(ctx, abortedId, abortedPayload);
                         }
                     } catch (IOException e) {
-                        System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao retomar missão: " + e.getMessage());
+                        System.err.println("[Rover] Erro ao retomar missão: " + e.getMessage());
                     }
                 }
 
-                // SEMPRE tenta pedir nova missão
                 requestNewMissionWithRetry(ctx);
             }, "Mission-" + missionId).start();
         }
@@ -77,119 +131,122 @@ public class RoverHandlers {
          */
         private void requestNewMissionWithRetry(RoverContext ctx) {
             int attempts = 0;
-            int maxAttempts = 20;  // Máximo 20 tentativas (~1 minuto)
+            int maxAttempts = 20;
             
             while (ctx.isRunning() && attempts < maxAttempts) {
                 attempts++;
-                System.out.println("[Rover " + ctx.getRoverId() + "] ⏳ Pedindo missão...  (tentativa " + attempts + "/" + maxAttempts + ")");
+                System.out.println("[Rover " + ctx.getRoverId() + "] ⏳ Pedindo missão... (tentativa " + attempts + "/" + maxAttempts + ")");
                 
                 try {
                     ctx.sendRequestMission();
                     ctx.setWaitingForMission(true);
                     System.out.println("[Rover " + ctx.getRoverId() + "] Pedido enviado ✓");
-                    return;  // Sucesso
+                    return;
                 } catch (IOException e) {
-                    System.err. println("[Rover " + ctx.getRoverId() + "] Erro: " + e.getMessage());
+                    System.err.println("[Rover " + ctx.getRoverId() + "] Erro: " + e.getMessage());
                     try {
-                        Thread.sleep(3000);  // Espera 3 segundos
+                        Thread.sleep(3000);
                     } catch (InterruptedException ie) {
-                        Thread.currentThread(). interrupt();
+                        Thread.currentThread().interrupt();
                         return;
                     }
                 }
             }
             
-            // Se esgotou tentativas, voltar à base e aguardar
             System.out.println("[Rover " + ctx.getRoverId() + "] ⚠️ Não conseguiu contactar Nave-Mãe após " + maxAttempts + " tentativas");
             try {
                 handleMissionTimeout(ctx);
             } catch (IOException e) {
-                System. err.println("[Rover " + ctx. getRoverId() + "] Erro ao voltar à base: " + e.getMessage());
+                System.err.println("[Rover " + ctx.getRoverId() + "] Erro ao voltar à base: " + e.getMessage());
             }
         }
 
         /**
-         * Retorna à base e recarrega a bateria até 100%
+         * ✅ ATUALIZADO: Vai para a estação de carregamento mais próxima
          */
         private static void returnToBaseAndCharge(RoverContext ctx) throws IOException {
             Coord currentPos = ctx.getTelemetryState().getPosition();
-            Coord base = new Coord(Config.BASE_CHARGING_X, Config.BASE_CHARGING_Y);
-
-            System.out.println("\n[Rover " + ctx.getRoverId() + "] ═══════════════════════════════════");
+            
+            // ✅ Encontrar estação mais próxima
+            Coord nearestStation = ctx.getTelemetryState().findNearestChargingStation();
+        
+            System.out.println("\n[Rover " + ctx.getRoverId() + "] ╔═══════════════════════════════════╗");
             System.out.println("[Rover " + ctx.getRoverId() + "] 🔋 MODO DE RECARGA ATIVADO");
             System.out.printf("[Rover %d] Bateria atual: %.1f%%%n", ctx.getRoverId(), ctx.getTelemetryState().getBattery());
-            System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════════\n");
-
+            System.out.printf("[Rover %d] Estação escolhida: (%.0f, %.0f)%n", 
+                             ctx.getRoverId(), nearestStation.x, nearestStation.y);
+            System.out.println("[Rover " + ctx.getRoverId() + "] ╚═══════════════════════════════════╝\n");
+        
             // Viajar para base se não estiver lá
             if (!ctx.getTelemetryState().isAtChargingBase()) {
                 System.out.println("[Rover " + ctx.getRoverId() + "] 🏠 Retornando à base de recarga...");
-                travelToLocation(ctx, currentPos, base);
-                ctx.setPosition(base);
+                travelToLocation(ctx, currentPos, nearestStation);
+                ctx.setPosition(nearestStation);
             } else {
                 System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Já estou na base de recarga");
             }
-
-            // Recarregar até 100%
+        
+            // ✅ Recarregar até 100% - AGORA A RECARGA É AUTOMÁTICA via tick()
             System.out.println("[Rover " + ctx.getRoverId() + "] 🔌 Conectado à base. Iniciando recarga...");
             ctx.setStatus(RoverStatus.STATUS_RECHARGING);
-
-            long lastUpdateTime = System.currentTimeMillis();
-
+        
+            int lastLoggedPercent = -1;
+        
             while (ctx.getTelemetryState().getBattery() < 100.0f) {
                 try {
-                    Thread.sleep(1000); // Atualizar a cada segundo
-
-                    long now = System.currentTimeMillis();
-                    float deltaTimeSeconds = (now - lastUpdateTime) / 1000.0f;
-                    ctx.getTelemetryState().rechargeBattery(deltaTimeSeconds);
-                    lastUpdateTime = now;
-
+                    Thread.sleep(1000);
+                
                     float battery = ctx.getTelemetryState().getBattery();
-                    ctx.updateTelemetryState(base, RoverStatus.STATUS_RECHARGING, battery, 0.0f, false);
-
+                    ctx.updateTelemetryState(nearestStation, RoverStatus.STATUS_RECHARGING, battery, 0.0f, false);
+                
                     // Log a cada 10%
-                    if ((int) battery % 10 == 0) {
+                    int currentPercent = (int)(battery / 10) * 10;
+                    if (currentPercent != lastLoggedPercent) {
                         System.out.printf("[Rover %d] 🔋 Recarregando... %.1f%%%n", ctx.getRoverId(), battery);
+                        lastLoggedPercent = currentPercent;
                     }
-
+                
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     return;
                 }
             }
-
-            System.out.println("\n[Rover " + ctx.getRoverId() + "] ✓ BATERIA 100% CARREGADA!");
-            System.out.println("[Rover " + ctx.getRoverId() + "] ═══════════════════════════════════\n");
-
+        
+            System.out.println("\n[Rover " + ctx.getRoverId() + "] ✅ BATERIA 100% CARREGADA!");
+            System.out.println("[Rover " + ctx.getRoverId() + "] ╚═══════════════════════════════════╝\n");
+        
             ctx.setStatus(RoverStatus.STATUS_READY);
-            ctx.updateTelemetryState(base, RoverStatus.STATUS_READY, 100.0f, 0.0f, false);
+            ctx.updateTelemetryState(nearestStation, RoverStatus.STATUS_READY, 100.0f, 0.0f, false);
         }
 
         /**
          * Chamado pelo loop principal quando timeout expira
          */
         public static void handleMissionTimeout(RoverContext ctx) throws IOException {
-            System.out. println("[Rover " + ctx.getRoverId() + "] ⏱️ Timeout - sem missões disponíveis");
+            System.out.println("[Rover " + ctx.getRoverId() + "] ⏱️ Timeout - sem missões disponíveis");
             
             Coord currentPos = ctx.getTelemetryState().getPosition();
             Coord base = new Coord(0, 0);
             
-            if (! currentPos.equals(base)) {
-                System.out.println("[Rover " + ctx.getRoverId() + "] 🏠 Retornando à base.. .");
+            if (!currentPos.equals(base)) {
+                System.out.println("[Rover " + ctx.getRoverId() + "] 🏠 Retornando à base...");
                 travelToLocation(ctx, currentPos, base);
                 ctx.setPosition(base);
-                ctx.setStatus(RoverStatus. STATUS_READY);
+                ctx.setStatus(RoverStatus.STATUS_READY);
                 ctx.updateTelemetryState(base, RoverStatus.STATUS_READY,
                                         ctx.getTelemetryState().getBattery(), 0.0f, false);
                 System.out.println("[Rover " + ctx.getRoverId() + "] ✓ De volta à base");
             } else {
-                System.out. println("[Rover " + ctx.getRoverId() + "] ✓ Já estou na base");
+                System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Já estou na base");
             }
             
             ctx.setWaitingForMission(false);
-            System.out.println("[Rover " + ctx.getRoverId() + "] 💤 Aguardando atribuição de missão pela Mothership.. .");
+            System.out.println("[Rover " + ctx.getRoverId() + "] 💤 Aguardando atribuição de missão pela Mothership...");
         }
 
+        /**
+         * ✅ REMOVIDA chamada manual a consumeBattery - agora é automático via tick()
+         */
         private static void travelToLocation(RoverContext ctx, Coord start, Coord end) throws IOException {
             float dx = end.x - start.x;
             float dy = end.y - start.y;
@@ -209,7 +266,6 @@ public class RoverHandlers {
             long endTime = startTime + travelTimeMs;
 
             int lastLoggedPercent = -1;
-            long lastUpdateTime = startTime;
 
             while (System.currentTimeMillis() < endTime) {
                 long now = System.currentTimeMillis();
@@ -220,11 +276,7 @@ public class RoverHandlers {
                     start.y + dy * progress
                 );
 
-                // Consumir bateria baseado no tempo decorrido
-                float deltaTimeSeconds = (now - lastUpdateTime) / 1000.0f;
-                ctx.getTelemetryState().consumeBattery(deltaTimeSeconds);
-                lastUpdateTime = now;
-
+                // ✅ Bateria é consumida automaticamente via tick() em TelemetryStream
                 float currentBattery = ctx.getTelemetryState().getBattery();
 
                 ctx.updateTelemetryState(
@@ -268,13 +320,13 @@ public class RoverHandlers {
                     if (percent == 0) {
                         return "Posicionando câmera e ajustando lentes...";
                     } else if (percent < 25) {
-                        return String.format("Capturando imagens...  %d/%d fotos", photosTaken, photoCount);
+                        return String.format("Capturando imagens... %d/%d fotos", photosTaken, photoCount);
                     } else if (percent < 50) {
                         return String.format("Processando imagens... %d/%d completas", photosTaken, photoCount);
                     } else if (percent < 75) {
                         return String.format("Analisando qualidade das fotos... %d/%d verificadas", photosTaken, photoCount);
                     } else if (percent < 100) {
-                        return String. format("Comprimindo dados para transmissão... %d%%", percent);
+                        return String.format("Comprimindo dados para transmissão... %d%%", percent);
                     } else {
                         return String.format("Captura concluída! %d imagens armazenadas", photoCount);
                     }
@@ -294,24 +346,24 @@ public class RoverHandlers {
                     } else if (percent < 100) {
                         return String.format("Finalizando mapeamento... %d%%", percent);
                     } else {
-                        return "Mapeamento completo!  Mapa 3D gerado com sucesso";
+                        return "Mapeamento completo! Mapa 3D gerado com sucesso";
                     }
                 }
                 
                 case TASK_COLLECT_SAMPLE -> {
                     SampleParams params = (SampleParams) assign.param;
-                    int sampleCount = params != null ?  params.sampleCount : 3;
+                    int sampleCount = params != null ? params.sampleCount : 3;
                     int samplesCollected = (sampleCount * percent) / 100;
                     
                     if (percent == 0) {
                         return "Preparando equipamento de perfuração...";
                     } else if (percent < 20) {
-                        return "Analisando solo...  identificando pontos de coleta";
+                        return "Analisando solo... identificando pontos de coleta";
                     } else if (percent < 40) {
-                        return String.format("Perfurando...  amostra %d/%d em progresso", 
+                        return String.format("Perfurando... amostra %d/%d em progresso", 
                                             Math.min(samplesCollected + 1, sampleCount), sampleCount);
                     } else if (percent < 60) {
-                        return String. format("Extraindo amostras...  %d/%d coletadas", samplesCollected, sampleCount);
+                        return String.format("Extraindo amostras... %d/%d coletadas", samplesCollected, sampleCount);
                     } else if (percent < 80) {
                         return String.format("Armazenando amostras em containeres selados... %d/%d", 
                                             samplesCollected, sampleCount);
@@ -328,20 +380,20 @@ public class RoverHandlers {
                     } else if (percent < 20) {
                         return String.format("Medindo temperatura e pressão... %d%%", percent);
                     } else if (percent < 40) {
-                        return String.format("Analisando composição atmosférica...  %d%%", percent);
+                        return String.format("Analisando composição atmosférica... %d%%", percent);
                     } else if (percent < 60) {
-                        return String. format("Detectando padrões de vento... %d%%", percent);
+                        return String.format("Detectando padrões de vento... %d%%", percent);
                     } else if (percent < 80) {
                         return String.format("Monitorando níveis de radiação... %d%%", percent);
                     } else if (percent < 100) {
                         return String.format("Compilando dados meteorológicos... %d%%", percent);
                     } else {
-                        return "Análise meteorológica completa!  Relatório gerado";
+                        return "Análise meteorológica completa! Relatório gerado";
                     }
                 }
                 
                 default -> {
-                    return String.format("Executando missão...  %d%%", percent);
+                    return String.format("Executando missão... %d%%", percent);
                 }
             }
         }
@@ -354,12 +406,12 @@ public class RoverHandlers {
                         numFotos = ((CaptureParams) assign.param).photoCount;
                     }
                     return String.format("Rover %d capturou %d imagens de alta resolução na área %s.",
-                            ctx.getRoverId(), numFotos, assign.location != null ? assign.location. toString() : "desconhecida");
+                            ctx.getRoverId(), numFotos, assign.location != null ? assign.location.toString() : "desconhecida");
                 }
                     
                 case TASK_MAP_ZONE -> {
-                    return String.format("Rover %d completou o mapeamento 3D da zona %s.  Modelo topográfico gerado.",
-                            ctx. getRoverId(), assign.location != null ?  assign.location.toString() : "desconhecida");
+                    return String.format("Rover %d completou o mapeamento 3D da zona %s. Modelo topográfico gerado.",
+                            ctx.getRoverId(), assign.location != null ? assign.location.toString() : "desconhecida");
                 }
                     
                 case TASK_COLLECT_SAMPLE -> {
@@ -367,8 +419,8 @@ public class RoverHandlers {
                     if (assign.param instanceof SampleParams) {
                         numSamples = ((SampleParams) assign.param).sampleCount;
                     }
-                    return String.format("Rover %d coletou %d amostras geológicas em %s.  Análise concluída.",
-                            ctx.getRoverId(), numSamples, assign.location != null ? assign. location.toString() : "desconhecida");
+                    return String.format("Rover %d coletou %d amostras geológicas em %s. Análise concluída.",
+                            ctx.getRoverId(), numSamples, assign.location != null ? assign.location.toString() : "desconhecida");
                 }
                     
                 case TASK_WEATHER_ANALYSIS -> {
@@ -382,7 +434,7 @@ public class RoverHandlers {
             }
         }
 
-        private Coord getTargetPosition(AssignMissionPayload assign) {
+        private static Coord getTargetPosition(AssignMissionPayload assign) {
             if (assign.location instanceof Coord) {
                 return (Coord) assign.location;
             } else if (assign.location instanceof Area) {
@@ -395,6 +447,9 @@ public class RoverHandlers {
             return new Coord(0, 0);
         }
 
+        /**
+         * ✅ REMOVIDA chamada manual a consumeBattery - agora é automático via tick()
+         */
         private void executeMission(RoverContext ctx, int missionId, AssignMissionPayload assign) throws IOException {
             Coord startPos = ctx.getTelemetryState().getPosition();
             Coord targetPos = getTargetPosition(assign);
@@ -425,8 +480,6 @@ public class RoverHandlers {
             System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " totalUpdates=" + totalUpdates +
                              " (duração=" + assign.durationSeconds + "s, intervalo=" + assign.updateIntervalSeconds + "s)");
 
-            long lastUpdateTime = System.currentTimeMillis();
-
             for (int i = 0; i <= totalUpdates; i++) {
                 int percent = (i * 100) / totalUpdates;
                 String progressSummary = generateProgressSummary(assign, percent, ctx);
@@ -434,7 +487,6 @@ public class RoverHandlers {
                 System.out.printf("[Rover %d] %s (%d%%) - Bateria: %.1f%%%n",
                         ctx.getRoverId(), progressSummary, percent, ctx.getTelemetryState().getBattery());
 
-                // Ignorar erro ao enviar progresso, continuar a missão
                 try {
                     ctx.sendProgress(missionId, percent, progressSummary);
                 } catch (IOException e) {
@@ -445,11 +497,7 @@ public class RoverHandlers {
                     try {
                         Thread.sleep(assign.updateIntervalSeconds * 1000L);
 
-                        // Consumir bateria durante missão
-                        long now = System.currentTimeMillis();
-                        float deltaTimeSeconds = (now - lastUpdateTime) / 1000.0f;
-                        ctx.getTelemetryState().consumeBattery(deltaTimeSeconds);
-                        lastUpdateTime = now;
+                        // ✅ Bateria é consumida automaticamente via tick() em TelemetryStream
 
                         // Verificar se bateria ficou muito baixa
                         if (ctx.getTelemetryState().isBatteryLow()) {
@@ -464,7 +512,6 @@ public class RoverHandlers {
                             // Retomar missão após recarga
                             if (ctx.hasAbortedMission()) {
                                 System.out.println("[Rover " + ctx.getRoverId() + "] 🔄 Retomando missão " + missionId + " do ponto " + percent + "%...");
-                                // Continuar do ponto onde parou
                                 continue;
                             }
                             return;
@@ -479,7 +526,7 @@ public class RoverHandlers {
             }
 
             String finalSummary = generateFinalSummary(ctx, assign);
-            System. out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar complete: " + finalSummary);
+            System.out.println("[DEBUG] Rover " + ctx.getRoverId() + " a enviar complete: " + finalSummary);
 
             // Tentar enviar complete várias vezes
             boolean sent = false;
@@ -487,8 +534,7 @@ public class RoverHandlers {
                 try {
                     sent = ctx.sendComplete(missionId, finalSummary);
                     if (sent) {
-                        System. out.println("[Rover " + ctx. getRoverId() + "] ✓ Missão " + missionId + " concluída!");
-                        // Limpar missão abortada se existir
+                        System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Missão " + missionId + " concluída!");
                         ctx.clearAbortedMission();
                         break;
                     }
@@ -503,7 +549,7 @@ public class RoverHandlers {
             }
 
             if (!sent) {
-                System. out.println("[Rover " + ctx. getRoverId() + "] ⚠️ Não conseguiu confirmar conclusão da missão " + missionId + ", mas continuando.. .");
+                System.out.println("[Rover " + ctx.getRoverId() + "] ⚠️ Não conseguiu confirmar conclusão da missão " + missionId + ", mas continuando...");
             }
         }
     }
