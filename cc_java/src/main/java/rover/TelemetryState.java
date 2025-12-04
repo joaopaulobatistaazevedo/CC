@@ -40,12 +40,17 @@ public class TelemetryState {
     private final long bootTime = System.currentTimeMillis();
     private long lastUpdateTime = System.currentTimeMillis();
 
-    // ✅ Estações de carregamento (3 bases)
-    private static final Coord[] CHARGING_STATIONS = {
-        new Coord(Config.BASE_CHARGING_X, Config.BASE_CHARGING_Y),     // Base principal
-        new Coord(Config.BASE_CHARGING_X + 5000, Config.BASE_CHARGING_Y + 3000), // Base Norte
-        new Coord(Config.BASE_CHARGING_X - 4000, Config.BASE_CHARGING_Y - 2000)  // Base Sul
-    };
+
+private static final Coord[] CHARGING_STATIONS = buildChargingStationsFromConfig();
+
+private static Coord[] buildChargingStationsFromConfig() {
+    float[][] raw = Config.CHARGING_STATIONS;
+    Coord[] result = new Coord[raw.length];
+    for (int i = 0; i < raw.length; i++) {
+        result[i] = new Coord(raw[i][0], raw[i][1]);
+    }
+    return result;
+}
 
     public TelemetryState() {}
 

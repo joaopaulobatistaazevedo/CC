@@ -73,16 +73,23 @@ public final class Config {
     /** Percentual de progresso para log (a cada 10%) */
     public static final int PROGRESS_LOG_INTERVAL = 10;
 
-    // ==================== BASE DE RECARGA ====================
+    // ==================== BASE / ESTAÇÕES DE RECARGA ====================
 
-    /** Coordenada X da base de recarga */
     public static final float BASE_CHARGING_X = 0.0f;
-
-    /** Coordenada Y da base de recarga */
     public static final float BASE_CHARGING_Y = 0.0f;
-
-    /** Raio de proximidade para considerar que rover está na base (metros) */
     public static final float BASE_PROXIMITY_RADIUS = 5.0f;
+    
+    /** Coordenadas das estações de carregamento (m) */
+    public static final float[][] CHARGING_STATIONS = {
+        // Base principal (na nave-mãe)
+        { BASE_CHARGING_X, BASE_CHARGING_Y },
+    
+        // Posto Oeste, mais ou menos a meio das missões 1/3/5
+        { 40.0f, 20.0f },
+    
+        // Posto Leste, mais perto das zonas das missões 2/4
+        { 140.0f, 80.0f }
+    };
 
     // ==================== TELEMETRIA - BATERIA ====================
 
@@ -109,6 +116,8 @@ public final class Config {
     /** ✅ Consumo em movimento (Watts) - CONSUMO MASSIVO */
     public static final float CONSUMPTION_MOVING_MIN = 40000.0f;   // 5000W (5kW!)
     public static final float CONSUMPTION_MOVING_MAX = 50000.0f;   // 6000W (6kW!)
+
+
     
     // ==================== TELEMETRIA - TEMPERATURA ====================
     
