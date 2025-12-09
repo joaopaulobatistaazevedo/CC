@@ -17,7 +17,8 @@ public class MessageFormat {
     }
 
     public enum RoverStatus {
-        STATUS_READY,
+        STATUS_READY,  
+        STATUS_SLEEP,       
         STATUS_BUSY,
         STATUS_RECHARGING,
         STATUS_TRAVELING

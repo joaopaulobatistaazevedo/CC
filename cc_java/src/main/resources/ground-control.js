@@ -1,3 +1,7 @@
+// Updated rover_control.js — adiciona suporte explícito ao estado STATUS_SLEEP (SLEEP)
+// Mantém o resto da lógica igual ao ficheiro original, só foram adicionadas
+// verificações e apresentação para o estado de sleep.
+
 const API_URL = 'http://localhost:8080/api';
 const UPDATE_INTERVAL = 1000;
 const MAX_LOGS = 200;
@@ -241,6 +245,9 @@ function getRoverStatus(rover, telemetry, mission) {
     if (statusCode === 'STATUS_BUSY') {
         return { badge: 'badge-busy', text: 'BUSY', raw: statusCode };
     }
+    if (statusCode === 'STATUS_SLEEP') {
+        return { badge: 'badge-sleep', text: 'SLEEP', raw: statusCode }; // novo estado SLEEP
+    }
     if (statusCode === 'STATUS_READY') {
         if (mission) {
             return { badge: 'badge-waiting', text: 'ASSIGNED', raw: statusCode };
@@ -384,7 +391,9 @@ function drawMap(roversData) {
                 const p = worldToCanvas(worldPos);
                 const nearCharger = isNearAnyCharger(worldPos);
 
-                if (nearCharger) {
+                // se estiver em SLEEP, usar cor apagada no mapa
+                const isSleep = telemetry.status === 'STATUS_SLEEP';
+                if (nearCharger && !isSleep) {
                     mapCtx.save();
                     mapCtx.shadowColor = color;
                     mapCtx.shadowBlur = 18;
@@ -395,9 +404,9 @@ function drawMap(roversData) {
                     mapCtx.restore();
                 }
 
-                mapCtx.fillStyle = color;
+                mapCtx.fillStyle = isSleep ? '#64748b' : color;
                 mapCtx.beginPath();
-                mapCtx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+                mapCtx.arc(p.x, p.y, isSleep ? 4 : 5, 0, Math.PI * 2);
                 mapCtx.fill();
             }
         });
@@ -435,6 +444,7 @@ function updateRovers(roversData, missionsData) {
                 let lvl = 'INFO';
                 if (status.text === 'BUSY' || status.text === 'TRAVELING') lvl = 'INFO';
                 if (status.text === 'READY' || status.text === 'WAITING' || status.text === 'ASSIGNED') lvl = 'SUCCESS';
+                if (status.text === 'SLEEP') lvl = 'INFO';
                 addLog(
                     lvl,
                     `ROVER #${rover.id} physical status: ${prev} → ${curr}`,
@@ -447,6 +457,7 @@ function updateRovers(roversData, missionsData) {
                 if (status.text === 'BUSY' || status.text === 'TRAVELING') lvl = 'INFO';
                 if (status.text === 'READY') lvl = 'SUCCESS';
                 if (status.text === 'WAITING' || status.text === 'ASSIGNED') lvl = 'INFO';
+                if (status.text === 'SLEEP') lvl = 'INFO';
                 addLog(
                     lvl,
                     `ROVER #${rover.id} operational status: ${lastState.displayStatus} → ${status.text}`,
