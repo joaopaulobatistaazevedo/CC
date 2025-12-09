@@ -30,7 +30,7 @@ public class MissionManager {
     private final Map<Integer, MissionInfo> missions = new ConcurrentHashMap<>();
     
     // Timeout para missões sem updates (5 minutos)
-    private static final long STALE_MISSION_TIMEOUT_MS = 5 * 60 * 1000;
+    private static final long STALE_MISSION_TIMEOUT_MS = 1 * 60 * 1000;
 
     public MissionManager(RoverManager roverManager) {
         this.roverManager = roverManager;
