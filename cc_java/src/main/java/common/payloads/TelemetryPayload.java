@@ -1,7 +1,5 @@
 package common.payloads;
 
-import java.nio.ByteBuffer;
-
 import common.MessageFormat.RoverStatus;
 import common.locations.Coord;
 
@@ -56,61 +54,76 @@ public class TelemetryPayload implements Payload {
     }
 
     @Override
-    public void serialize(ByteBuffer buffer) {
-        // Localização (8 bytes)
-        position.serialize(buffer);
-        
+    public byte[] serialize() {
+        // Coord (8 bytes)
+        byte[] coordData = position.serialize();
+
+        byte[] data = new byte[56];
+
+        int p = 0;
+
+        // 8 bytes: coordenadas
+        System.arraycopy(coordData, 0, data, p, 8);
+        p += 8;
+
         // Movimento (8 bytes)
-        buffer.putFloat(speed);
-        buffer.putFloat(distanceTraveled);
-        
+        writeFloat(speed, data, p);              p += 4;
+        writeFloat(distanceTraveled, data, p);   p += 4;
+
         // Energia (8 bytes)
-        buffer.putFloat(battery);
-        buffer.putFloat(consumption);
-        
+        writeFloat(battery, data, p);            p += 4;
+        writeFloat(consumption, data, p);        p += 4;
+
         // Temperatura (4 bytes)
-        buffer.putFloat(temperature);
-        
+        writeFloat(temperature, data, p);        p += 4;
+
         // Ambiente (8 bytes)
-        buffer.putFloat(pressure);
-        buffer.putFloat(radiation);
-        
+        writeFloat(pressure, data, p);           p += 4;
+        writeFloat(radiation, data, p);          p += 4;
+
         // Estado (4 bytes)
-        buffer.putInt(status.ordinal());
-        
+        writeInt(status.ordinal(), data, p);     p += 4;
+
         // Tempo (16 bytes)
-        buffer.putLong(timestamp);
-        buffer.putLong(uptime);
-        
-        // Total: ~56 bytes (+ tamanho do Coord)
+        writeLong(timestamp, data, p);           p += 8;
+        writeLong(uptime, data, p);              p += 8;
+
+        return data;
     }
 
+
     @Override
-    public void deserialize(ByteBuffer buffer) {
-        // Localização
-        position.deserialize(buffer);
-        
-        // Movimento
-        speed = buffer.getFloat();
-        distanceTraveled = buffer.getFloat();
-        
-        // Energia
-        battery = buffer.getFloat();
-        consumption = buffer.getFloat();
-        
-        // Temperatura
-        temperature = buffer.getFloat();
-        
-        // Ambiente
-        pressure = buffer.getFloat();
-        radiation = buffer.getFloat();
-        
-        // Estado
-        status = RoverStatus.values()[buffer.getInt()];
-        
-        // Tempo
-        timestamp = buffer.getLong();
-        uptime = buffer.getLong();
+    public void deserialize(byte[] data) {
+        int p = 0;
+
+        // Coord (8 bytes)
+        byte[] coordBytes = new byte[8];
+        System.arraycopy(data, p, coordBytes, 0, 8);
+        position.deserialize(coordBytes);
+        p += 8;
+
+        // Movimento (8 bytes)
+        speed = readFloat(data, p);            p += 4;
+        distanceTraveled = readFloat(data, p); p += 4;
+
+        // Energia (8 bytes)
+        battery = readFloat(data, p);          p += 4;
+        consumption = readFloat(data, p);      p += 4;
+
+        // Temperatura (4 bytes)
+        temperature = readFloat(data, p);      p += 4;
+
+        // Ambiente (8 bytes)
+        pressure = readFloat(data, p);         p += 4;
+        radiation = readFloat(data, p);        p += 4;
+
+        // Estado (4 bytes)
+        int statusOrdinal = readInt(data, p);        p += 4;
+        status = RoverStatus.values()[statusOrdinal];
+
+        // Tempo (16 bytes)
+        timestamp = readLong(data, p);          p += 8;
+        uptime = readLong(data, p);             p += 8;
     }
 
     @Override

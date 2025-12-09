@@ -1,15 +1,14 @@
 package common.payloads;
 
-import java.nio.ByteBuffer;
-
 public class HeartbeatPayload implements Payload {
     @Override
-    public void serialize(ByteBuffer buffer) {
+    public byte[] serialize() {
         // vazio
+        return null;
     }
 
     @Override
-    public void deserialize(ByteBuffer buffer) {
+    public void deserialize(byte[] data) {
         // vazio
     }
 }

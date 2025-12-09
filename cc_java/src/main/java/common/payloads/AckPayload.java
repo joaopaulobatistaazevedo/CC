@@ -1,7 +1,5 @@
 package common.payloads;
 
-import java.nio.ByteBuffer;
-
 import common.MessageFormat.MessageType;
 
 public class AckPayload implements Payload {
@@ -19,16 +17,24 @@ public class AckPayload implements Payload {
     }
 
     @Override
-    public void serialize(ByteBuffer buffer) {
-        buffer.putInt(missionId);
-        buffer.put((byte) refType.ordinal()); // 1 byte 
-        buffer.putInt(refId);                  // 4 bytes 
+    public byte[] serialize() {
+        byte[] data = new byte[9];  // 4 + 1 + 4
+        int p = 0;
+        writeInt(missionId, data, p);
+        p += 4;
+        data[p++] = (byte) refType.ordinal();
+        writeInt(refId, data, p);
+        return data;
     }
 
+
     @Override
-    public void deserialize(ByteBuffer buffer) {
-        this.missionId = buffer.getInt();
-        refType = MessageType.values()[buffer.get() & 0xFF]; // 1 byte 
-        refId = buffer.getInt();                              // 4 bytes 
+    public void deserialize(byte[] data) {
+        int p = 0;
+        missionId = readInt(data, p);
+        p += 4;
+        int ord = data[p++] & 0xFF;
+        refType = MessageType.values()[ord];
+        refId = readInt(data, p);
     }
 }

@@ -1,10 +1,18 @@
 package common;
 
-import java.nio.ByteBuffer;
+import java.io.IOException;
+import java.util.Arrays;
 
+import common.payloads.AckPayload;
+import common.payloads.AssignMissionPayload;
+import common.payloads.HeartbeatPayload;
+import common.payloads.MissionCompletePayload;
+import common.payloads.MissionProgressPayload;
 import common.payloads.Payload;
+import common.payloads.RequestMissionPayload;
+import common.payloads.TelemetryPayload;
 
-public class MessageFormat {
+public class MessageFormat{
     
     public enum MessageType {
         MSG_REQUEST_MISSION,
@@ -17,11 +25,11 @@ public class MessageFormat {
     }
 
     public enum RoverStatus {
-        STATUS_READY,  
-        STATUS_SLEEP,       
+        STATUS_READY,
         STATUS_BUSY,
         STATUS_RECHARGING,
-        STATUS_TRAVELING
+        STATUS_TRAVELING,
+        STATUS_SLEEP
     }
 
     public enum RoverCapability {
@@ -56,7 +64,7 @@ public class MessageFormat {
         TASK_WEATHER_ANALYSIS
     }
 
-    public static class Message<T extends Payload> {
+    public static class Message<T extends Payload> implements Payload{
         public MessageType type;
         public int roverId;
         public int seq;
@@ -72,26 +80,79 @@ public class MessageFormat {
             this.payload = payload;
         }
 
+        @Override
         public byte[] serialize() {
-            ByteBuffer buffer = ByteBuffer.allocate(1024);
+            //System.out.println("[Message] Serializando mensagem: " + this.toString());
+            byte[] data = new byte[1024];
             
-            buffer.put((byte) type.ordinal());
-            buffer.putInt(roverId);
-            buffer.putInt(seq);
-            payload.serialize(buffer);
-            
-            byte[] data = new byte[buffer.position()];
-            buffer.rewind();
-            buffer.get(data);
+            writeInt(type.ordinal(), data, 0);
+            writeInt(roverId, data, 4);
+            writeInt(seq, data, 8);
+            byte[] payloadBytes = payload.serialize();
+
+            System.arraycopy(payloadBytes, 0, data, 12, payloadBytes.length);
             
             return data;
         }
 
-        public void deserialize(ByteBuffer buffer, T payloadInstance) {
-            this.roverId = buffer.getInt();
-            this.seq = buffer.getInt();
+        // "fita cola" para nao ter de duplicar os metodos de leitura e escrita de payload
+        // nem por numa classe a parte
+        public void deserialize(byte[] data){}
+
+        public void deserialize(byte[] data, T payloadInstance) {
+            System.out.println("[Message] Desserializando mensagem..." + payloadInstance.getClass().getSimpleName());
+            int p = 0;
+
+            // 1) type (int de 4 bytes)
+            int typeOrdinal = readInt(data, p);
+            p += 4;
+            this.type = MessageType.values()[typeOrdinal];
+
+            // 2) roverId (int)
+            this.roverId = readInt(data, p);
+            p += 4;
+
+            // 3) seq (int)
+            this.seq = readInt(data, p);
+            p += 4;
+
+            // 4) payload = resto dos bytes
+            int payloadLen = data.length - p;
+            if (payloadLen < 0) {
+                throw new IllegalArgumentException("Mensagem truncada, payloadLen < 0");
+            }
+
+            byte[] payloadBytes = new byte[payloadLen];
+            System.arraycopy(data, p, payloadBytes, 0, payloadLen);
+
             this.payload = payloadInstance;
-            this.payload.deserialize(buffer);
+            this.payload.deserialize(payloadBytes);
+        }
+
+        @Override
+        public String toString() {
+            StringBuilder sb = new StringBuilder();
+
+            sb.append("Message{");
+            sb.append("type=").append(type);
+            sb.append(", roverId=").append(roverId);
+            sb.append(", seq=").append(seq);
+            sb.append(", payload=");
+
+            if (payload != null) {
+                // se o payload tiver toString(), usa; senão só o nome da classe
+                String payloadStr = payload.toString();
+                if (payloadStr == null || payloadStr.startsWith(Object.class.getName())) {
+                    sb.append(payload.getClass().getSimpleName());
+                } else {
+                    sb.append(payloadStr);
+                }
+            } else {
+                sb.append("null");
+            }
+
+            sb.append("}");
+            return sb.toString();
         }
     }
 }

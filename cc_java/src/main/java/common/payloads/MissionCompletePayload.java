@@ -1,6 +1,5 @@
 package common.payloads;
 
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
 public class MissionCompletePayload implements Payload {
@@ -21,33 +20,59 @@ public class MissionCompletePayload implements Payload {
     }
 
     @Override
-    public void serialize(ByteBuffer buffer) {
-        buffer.putInt(missionId); 
-        buffer.putInt(result);
-
+    public byte[] serialize() {
         byte[] summaryBytes = summary.getBytes(StandardCharsets.UTF_8);
-        int len = Math.min(summaryBytes.length, MAX_SUMMARY);
-        buffer.put(summaryBytes, 0, len);
 
-        // Preencher o resto com zeros
-        for (int i = len; i < MAX_SUMMARY; i++) {
-            buffer.put((byte) 0);
-        }
+        int len = Math.min(summaryBytes.length, MAX_SUMMARY);
+
+        // total: 4 + 4 + MAX_SUMMARY
+        byte[] data = new byte[8 + MAX_SUMMARY];
+
+        int p = 0;
+
+        // missionId
+        writeInt(missionId, data, p);
+        p += 4;
+
+        // result
+        writeInt(result, data, p);
+        p += 4;
+
+        // summary truncated/padded to MAX_SUMMARY
+        System.arraycopy(summaryBytes, 0, data, p, len);
+
+        // padding already zero because byte[] defaults to zeros
+        // but if you want explicitly:
+        // Arrays.fill(data, p + len, p + MAX_SUMMARY, (byte)0);
+
+        return data;
     }
 
+
     @Override
-    public void deserialize(ByteBuffer buffer) {
-        this.missionId = buffer.getInt();
-        result = buffer.getInt();
+    public void deserialize(byte[] data) {
+        int p = 0;
 
+        // missionId
+        missionId = readInt(data, p);
+        p += 4;
+
+        // result
+        result = readInt(data, p);
+        p += 4;
+
+        // read MAX_SUMMARY bytes
         byte[] summaryBytes = new byte[MAX_SUMMARY];
-        buffer.get(summaryBytes);
+        System.arraycopy(data, p, summaryBytes, 0, MAX_SUMMARY);
+        p += MAX_SUMMARY;
 
-        // Procurar terminador null ou fim
+        // find null terminator or end
         int len = 0;
         while (len < MAX_SUMMARY && summaryBytes[len] != 0) {
             len++;
         }
+
         summary = new String(summaryBytes, 0, len, StandardCharsets.UTF_8);
     }
 }
+
