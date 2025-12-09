@@ -2,24 +2,26 @@ package mothership;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java. util.Map;
-import java. util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic. AtomicInteger;
-import java.util.concurrent.atomic. AtomicLong;
-import java.util. concurrent.atomic.AtomicReference;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 import common.Config;
 import common.MessageFormat.Message;
 import common.MessageFormat.MessageType;
-import common. MessageFormat.MissionTask;
-import common. locations.Area;
-import common.locations. Coord;
+import common.MessageFormat.MissionTask;
+import common.locations.Area;
+import common.locations.Coord;
 import common.parameters.CaptureParams;
-import common. parameters.SampleParams;
-import common. payloads.AssignMissionPayload;
+import common.parameters.SampleParams;
+import common.payloads.AssignMissionPayload;
 import mothership.RoverManager.RoverInfo;
-import protocol. ProtocolContext;
+import protocol.ProtocolContext;
 
 /**
  * Gestor de missões (Thread-Safe)
@@ -29,7 +31,7 @@ public class MissionManager {
     private final RoverManager roverManager;
     private final Map<Integer, MissionInfo> missions = new ConcurrentHashMap<>();
     
-    // Timeout para missões sem updates (5 minutos)
+    // Timeout para missões sem updates (1 minuto)
     private static final long STALE_MISSION_TIMEOUT_MS = 1 * 60 * 1000;
 
     public MissionManager(RoverManager roverManager) {
@@ -48,12 +50,12 @@ public class MissionManager {
                     Thread.sleep(60000);  // Verificar a cada minuto
                     checkStaleMissions();
                 } catch (InterruptedException e) {
-                    Thread.currentThread(). interrupt();
+                    Thread.currentThread().interrupt();
                     break;
                 }
             }
         }, "StaleMissionChecker");
-        checker. setDaemon(true);
+        checker.setDaemon(true);
         checker.start();
     }
 
@@ -61,7 +63,7 @@ public class MissionManager {
      * Verifica missões que estão IN_PROGRESS há muito tempo sem updates
      */
     public void checkStaleMissions() {
-        long now = System. currentTimeMillis();
+        long now = System.currentTimeMillis();
         
         for (MissionInfo mission : missions.values()) {
             if (mission.getStatus() == MissionStatus.IN_PROGRESS) {
@@ -72,15 +74,15 @@ public class MissionManager {
                 long referenceTime = lastUpdate > 0 ? lastUpdate : startTime;
                 
                 if (referenceTime > 0 && (now - referenceTime) > STALE_MISSION_TIMEOUT_MS) {
-                    System. out.println("[Nave-Mãe] ⚠️ Missão " + mission.payload.missionId + 
+                    System.out.println("[Nave-Mãe] ⚠️ Missão " + mission.payload.missionId + 
                                      " sem updates há muito tempo - marcando como FAILED");
                     mission.markFailed();
                     
                     // Libertar o rover
-                    RoverInfo rover = roverManager. findRover(mission. getRoverId());
+                    RoverInfo rover = roverManager.findRover(mission.getRoverId());
                     if (rover != null) {
                         rover.markReadyForMission();
-                        System.out.println("[Nave-Mãe] Rover " + rover. id + " libertado");
+                        System.out.println("[Nave-Mãe] Rover " + rover.id + " libertado");
                     }
                 }
             }
@@ -88,7 +90,7 @@ public class MissionManager {
     }
 
     public void registerMission(MissionInfo mission) {
-        missions. put(mission.payload.missionId, mission);
+        missions.put(mission.payload.missionId, mission);
     }
 
     public MissionInfo findMissionByRover(int roverId) {
@@ -125,43 +127,43 @@ public class MissionManager {
                 Config.MISSION_1_ID,
                 MissionTask.TASK_CAPTURE_IMAGES,
                 Config.MISSION_1_DURATION,
-                Config. MISSION_1_UPDATE_INTERVAL,
-                new Coord(Config.MISSION_1_COORD_X, Config. MISSION_1_COORD_Y),
+                Config.MISSION_1_UPDATE_INTERVAL,
+                new Coord(Config.MISSION_1_COORD_X, Config.MISSION_1_COORD_Y),
                 new CaptureParams(Config.MISSION_1_PHOTO_COUNT, Config.MISSION_1_RESOLUTION),
                 Config.MISSION_1_PRIORITY
         )));
 
         registerMission(new MissionInfo(new AssignMissionPayload(
                 Config.MISSION_2_ID,
-                MissionTask. TASK_MAP_ZONE,
+                MissionTask.TASK_MAP_ZONE,
                 Config.MISSION_2_DURATION,
-                Config. MISSION_2_UPDATE_INTERVAL,
+                Config.MISSION_2_UPDATE_INTERVAL,
                 new Area(
-                        new Coord(Config.MISSION_2_AREA_X1, Config. MISSION_2_AREA_Y1),
-                        new Coord(Config. MISSION_2_AREA_X2, Config.MISSION_2_AREA_Y2)
+                        new Coord(Config.MISSION_2_AREA_X1, Config.MISSION_2_AREA_Y1),
+                        new Coord(Config.MISSION_2_AREA_X2, Config.MISSION_2_AREA_Y2)
                 ),
                 null,
-                Config. MISSION_2_PRIORITY
+                Config.MISSION_2_PRIORITY
         )));
 
         registerMission(new MissionInfo(new AssignMissionPayload(
                 Config.MISSION_3_ID,
-                MissionTask. TASK_COLLECT_SAMPLE,
+                MissionTask.TASK_COLLECT_SAMPLE,
                 Config.MISSION_3_DURATION,
-                Config. MISSION_3_UPDATE_INTERVAL,
-                new Coord(Config. MISSION_3_COORD_X, Config.MISSION_3_COORD_Y),
-                new SampleParams(Config. MISSION_3_SAMPLE_COUNT, Config. MISSION_3_SAMPLE_DEPTH),
-                Config. MISSION_3_PRIORITY
+                Config.MISSION_3_UPDATE_INTERVAL,
+                new Coord(Config.MISSION_3_COORD_X, Config.MISSION_3_COORD_Y),
+                new SampleParams(Config.MISSION_3_SAMPLE_COUNT, Config.MISSION_3_SAMPLE_DEPTH),
+                Config.MISSION_3_PRIORITY
         )));
 
         registerMission(new MissionInfo(new AssignMissionPayload(
-                Config. MISSION_4_ID,
+                Config.MISSION_4_ID,
                 MissionTask.TASK_MAP_ZONE,
                 Config.MISSION_4_DURATION,
-                Config. MISSION_4_UPDATE_INTERVAL,
+                Config.MISSION_4_UPDATE_INTERVAL,
                 new Area(
-                        new Coord(Config. MISSION_4_AREA_X1, Config.MISSION_4_AREA_Y1),
-                        new Coord(Config.MISSION_4_AREA_X2, Config. MISSION_4_AREA_Y2)
+                        new Coord(Config.MISSION_4_AREA_X1, Config.MISSION_4_AREA_Y1),
+                        new Coord(Config.MISSION_4_AREA_X2, Config.MISSION_4_AREA_Y2)
                 ),
                 null,
                 Config.MISSION_4_PRIORITY
@@ -169,37 +171,56 @@ public class MissionManager {
 
         registerMission(new MissionInfo(new AssignMissionPayload(
                 Config.MISSION_5_ID,
-                MissionTask. TASK_CAPTURE_IMAGES,
+                MissionTask.TASK_CAPTURE_IMAGES,
                 Config.MISSION_5_DURATION,
-                Config. MISSION_5_UPDATE_INTERVAL,
-                new Coord(Config.MISSION_5_COORD_X, Config. MISSION_5_COORD_Y),
-                new CaptureParams(Config. MISSION_5_PHOTO_COUNT, Config.MISSION_5_RESOLUTION),
-                Config. MISSION_5_PRIORITY
+                Config.MISSION_5_UPDATE_INTERVAL,
+                new Coord(Config.MISSION_5_COORD_X, Config.MISSION_5_COORD_Y),
+                new CaptureParams(Config.MISSION_5_PHOTO_COUNT, Config.MISSION_5_RESOLUTION),
+                Config.MISSION_5_PRIORITY
         )));
 
         System.out.println("[MissionManager] " + Config.DEFAULT_MISSIONS_COUNT + " missões inicializadas");
     }
 
+    /**
+     * ✅ ATUALIZADO: Atribui missão ao rover RESPEITANDO PRIORIDADE
+     * Prioridade MAIOR = mais urgente (executada primeiro)
+     */
     public boolean assignMissionToRover(ProtocolContext protocol, RoverInfo rover) throws IOException {
-        if (! rover.isRegistered()) {
+        if (!rover.isRegistered()) {
             System.out.println("[DEBUG] Rover não registado");
             return false;
         }
 
-        if (! rover.tryAssignMission()) {
-            System. out.println("[DEBUG] Rover " + rover.id + " não está waiting");
+        if (!rover.tryAssignMission()) {
+            System.out.println("[DEBUG] Rover " + rover.id + " não está waiting");
             return false;
         }
 
-        for (MissionInfo mission : missions.values()) {
-            if (! mission.tryAssign()) {
+        // ✅ ORDENAR MISSÕES POR PRIORIDADE (maior primeiro)
+        List<MissionInfo> sortedMissions = missions.values().stream()
+            .sorted(Comparator.comparingInt((MissionInfo m) -> m.payload.priority).reversed())
+            .collect(Collectors.toList());
+
+        System.out.println("[DEBUG] Procurando missão para Rover " + rover.id + " (ordem de prioridade):");
+        for (MissionInfo m : sortedMissions) {
+            if (m.getStatus() == MissionStatus.PENDING) {
+                System.out.println("  - Missão " + m.payload.missionId + 
+                                 " (prioridade " + m.payload.priority + 
+                                 ", status: " + m.getStatus() + ")");
+            }
+        }
+
+        for (MissionInfo mission : sortedMissions) {
+            if (!mission.tryAssign()) {
                 continue;
             }
 
             AssignMissionPayload payload = mission.payload;
-            if (! roverManager.meetsRequirements(rover, payload. task)) {
+            if (!roverManager.meetsRequirements(rover, payload.task)) {
                 mission.unassign();
-                System.out.println("[Nave-Mãe] Rover " + rover.id + " não cumpre requisitos");
+                System.out.println("[Nave-Mãe] Rover " + rover.id + " não cumpre requisitos para missão " + 
+                                 mission.payload.missionId);
                 continue;
             }
 
@@ -211,18 +232,18 @@ public class MissionManager {
                     seq,
                     payload);
 
-            System.out.println("[DEBUG] Tentando atribuir missão " + mission.payload. missionId +
-                    " ao rover " + rover.id + ".. .");
+            System.out.println("[Nave-Mãe] 🎯 Atribuindo missão " + mission.payload.missionId +
+                    " (PRIORIDADE " + payload.priority + ") ao Rover " + rover.id);
 
             if (protocol.reliableSend(msg, rover.getAddress(), true)) {
-                System.out.println("[Nave-Mãe] Missão " + mission. payload.missionId +
-                        " atribuída ao Rover " + rover. id +
+                System.out.println("[Nave-Mãe] ✅ Missão " + mission.payload.missionId +
+                        " atribuída ao Rover " + rover.id +
                         " (task " + payload.task + ", prioridade " + payload.priority + ")");
-                mission.assignTo(rover. id);
+                mission.assignTo(rover.id);
                 return true;
             } else {
                 System.out.println("[Nave-Mãe] ⚠️ Falha ao atribuir missão " +
-                        mission. payload.missionId + " ao Rover " + rover.id);
+                        mission.payload.missionId + " ao Rover " + rover.id);
                 mission.unassign();
                 rover.rollbackAssignment();
                 
@@ -231,23 +252,23 @@ public class MissionManager {
                 final ProtocolContext proto = protocol;
                 new Thread(() -> {
                     try {
-                        System.out.println("[Nave-Mãe] Tentando novamente em 5 segundos.. .");
+                        System.out.println("[Nave-Mãe] Tentando novamente em 5 segundos...");
                         Thread.sleep(5000);
                         RoverInfo roverRetry = roverManager.findRover(roverId);
-                        if (roverRetry != null && roverRetry. isWaiting()) {
+                        if (roverRetry != null && roverRetry.isWaiting()) {
                             assignMissionToRover(proto, roverRetry);
                         }
                     } catch (Exception e) {
-                        System.err. println("[Nave-Mãe] Erro no retry: " + e.getMessage());
+                        System.err.println("[Nave-Mãe] Erro no retry: " + e.getMessage());
                     }
-                }, "AssignRetry-" + roverId). start();
+                }, "AssignRetry-" + roverId).start();
                 
                 return false;
             }
         }
 
         rover.rollbackAssignment(); 
-        System.out.println("[Nave-Mãe] Nenhuma missão compatível disponível para Rover " + rover. id);
+        System.out.println("[Nave-Mãe] Nenhuma missão compatível disponível para Rover " + rover.id);
         return false;
     }
 
@@ -289,31 +310,31 @@ public class MissionManager {
             this.status = new AtomicReference<>(MissionStatus.PENDING);
             this.roverId = new AtomicInteger(-1);
             this.progress = new AtomicInteger(0);
-            this. currentSummary = new AtomicReference<>("");
+            this.currentSummary = new AtomicReference<>("");
             this.startTime = new AtomicLong(0);
             this.endTime = new AtomicLong(0);
             this.lastUpdate = new AtomicLong(0);
-            this. assigned = false;
+            this.assigned = false;
         }
 
         public boolean tryAssign() {
             MissionStatus current = status.get();
-            if (current == MissionStatus. PENDING) {
-                return status.compareAndSet(MissionStatus. PENDING, MissionStatus.ASSIGNED);
+            if (current == MissionStatus.PENDING) {
+                return status.compareAndSet(MissionStatus.PENDING, MissionStatus.ASSIGNED);
             }
             return false;
         }
 
         public void unassign() {
-            status.compareAndSet(MissionStatus.ASSIGNED, MissionStatus. PENDING);
+            status.compareAndSet(MissionStatus.ASSIGNED, MissionStatus.PENDING);
             assigned = false;
         }
 
         public synchronized void assignTo(int roverId) {
             this.roverId.set(roverId);
-            this. progress.set(0);
+            this.progress.set(0);
             this.currentSummary.set("");
-            this. assigned = true;  
+            this.assigned = true;  
         }
         
         public synchronized boolean isAssigned() {
@@ -321,8 +342,8 @@ public class MissionManager {
         }
 
         public void start() {
-            if (status.compareAndSet(MissionStatus.ASSIGNED, MissionStatus. IN_PROGRESS)) {
-                startTime.set(System. currentTimeMillis());
+            if (status.compareAndSet(MissionStatus.ASSIGNED, MissionStatus.IN_PROGRESS)) {
+                startTime.set(System.currentTimeMillis());
                 System.out.println("[DEBUG] Missão " + payload.missionId + " -> status: ASSIGNED → IN_PROGRESS");
             }
         }
@@ -332,19 +353,19 @@ public class MissionManager {
             currentSummary.set(summary != null ? summary : "");
             lastUpdate.set(System.currentTimeMillis());
 
-            if (status.compareAndSet(MissionStatus. ASSIGNED, MissionStatus. IN_PROGRESS)) {
+            if (status.compareAndSet(MissionStatus.ASSIGNED, MissionStatus.IN_PROGRESS)) {
                 startTime.set(System.currentTimeMillis());
-                System. out.println("[DEBUG] Missão " + payload.missionId +
+                System.out.println("[DEBUG] Missão " + payload.missionId +
                         " -> status: ASSIGNED → IN_PROGRESS (primeiro progresso)");
             }
 
-            System.out. println("[DEBUG] Missão " + payload. missionId + " -> progress: " +
+            System.out.println("[DEBUG] Missão " + payload.missionId + " -> progress: " +
                     oldProgress + "% → " + newProgress + "%");
 
             if (newProgress >= 100 && status.compareAndSet(MissionStatus.IN_PROGRESS, MissionStatus.COMPLETED)) {
                 long end = System.currentTimeMillis();
                 endTime.set(end);
-                long duration = (end - startTime. get()) / 1000;
+                long duration = (end - startTime.get()) / 1000;
                 System.out.println("[DEBUG] Missão " + payload.missionId + " -> status: IN_PROGRESS → COMPLETED (duração: " + duration + "s)");
             }
         }
@@ -355,9 +376,9 @@ public class MissionManager {
         public void markFailed() {
             MissionStatus current = status.get();
             if (current == MissionStatus.IN_PROGRESS || current == MissionStatus.ASSIGNED) {
-                status.set(MissionStatus. FAILED);
+                status.set(MissionStatus.FAILED);
                 endTime.set(System.currentTimeMillis());
-                System. out.println("[DEBUG] Missão " + payload.missionId + " -> status: " + current + " → FAILED");
+                System.out.println("[DEBUG] Missão " + payload.missionId + " -> status: " + current + " → FAILED");
             }
         }
 
@@ -395,7 +416,7 @@ public class MissionManager {
 
         public boolean isActive() {
             MissionStatus s = status.get();
-            return s == MissionStatus. ASSIGNED || s == MissionStatus.IN_PROGRESS;
+            return s == MissionStatus.ASSIGNED || s == MissionStatus.IN_PROGRESS;
         }
     }
 }

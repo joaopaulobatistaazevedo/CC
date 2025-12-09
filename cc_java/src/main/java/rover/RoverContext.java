@@ -45,11 +45,6 @@ public class RoverContext {
     // Controle de timeout thread-safe
     private final AtomicReference<Long> missionRequestTime;
 
-    // Missão abortada para retomar após recarga
-    private volatile Integer abortedMissionId;
-    private volatile Object abortedMissionPayload;
-    private volatile Integer abortedMissionProgress;
-
     public RoverContext(int roverId, int roverPort, List<RoverCapability> capabilitiesArray, int capCount,
         String mothershipIp, int mothershipPort) throws IOException {
     this.roverId = roverId;
@@ -102,6 +97,13 @@ public class RoverContext {
         return telemetryState;
     }
 
+    /**
+     * Retorna o status atual do rover (encapsula TelemetryState.getStatus()).
+     */
+    public RoverStatus getStatus() {
+        return telemetryState.getStatus();
+    }
+
     // Métodos thread-safe para controle de timeout
     public void setWaitingForMission(boolean waiting) {
         if (waiting) {
@@ -110,8 +112,6 @@ public class RoverContext {
             missionRequestTime.set(null);
         }
     }
-
-    
 
     public boolean isWaitingForMission() {
         return missionRequestTime.get() != null;
@@ -297,38 +297,8 @@ public class RoverContext {
         System.out.println("[Rover " + roverId + "] Encerrado");
     }
 
-
     public boolean isRunning() {
         return running;
-    }
-
-    // Métodos para gerenciar missão abortada
-    public void setAbortedMission(int missionId, Object payload, int progress) {
-        this.abortedMissionId = missionId;
-        this.abortedMissionPayload = payload;
-        this.abortedMissionProgress = progress;
-    }
-
-    public Integer getAbortedMissionId() {
-        return abortedMissionId;
-    }
-
-    public Object getAbortedMissionPayload() {
-        return abortedMissionPayload;
-    }
-
-    public Integer getAbortedMissionProgress() {
-        return abortedMissionProgress;
-    }
-
-    public void clearAbortedMission() {
-        this.abortedMissionId = null;
-        this.abortedMissionPayload = null;
-        this.abortedMissionProgress = null;
-    }
-
-    public boolean hasAbortedMission() {
-        return abortedMissionId != null;
     }
 
     public interface MessageHandler<T extends Payload> {

@@ -8,7 +8,11 @@ import common.locations.Coord;
 import common.payloads.TelemetryPayload;
 
 /**
- * Estado de telemetria do Rover - simula sensores
+ * Estado de telemetria do Rover - VERSÃO CORRIGIDA
+ * tick() NÃO muda estados automaticamente - apenas atualiza bateria e sensores,
+ * exceto transições explícitas relacionadas à recarga:
+ *  - SLEEP -> RECHARGING (quando na base e bateria < 95%)
+ *  - RECHARGING -> SLEEP (quando na base e bateria >= 100%)
  */
 public class TelemetryState {
     
@@ -40,17 +44,19 @@ public class TelemetryState {
     private final long bootTime = System.currentTimeMillis();
     private long lastUpdateTime = System.currentTimeMillis();
 
+    // Constantes de gestão de bateria
+    private static final float CONSUMPTION_SLEEP = 50.0f; // W/h - consumo mínimo
 
-private static final Coord[] CHARGING_STATIONS = buildChargingStationsFromConfig();
+    private static final Coord[] CHARGING_STATIONS = buildChargingStationsFromConfig();
 
-private static Coord[] buildChargingStationsFromConfig() {
-    float[][] raw = Config.CHARGING_STATIONS;
-    Coord[] result = new Coord[raw.length];
-    for (int i = 0; i < raw.length; i++) {
-        result[i] = new Coord(raw[i][0], raw[i][1]);
+    private static Coord[] buildChargingStationsFromConfig() {
+        float[][] raw = Config.CHARGING_STATIONS;
+        Coord[] result = new Coord[raw.length];
+        for (int i = 0; i < raw.length; i++) {
+            result[i] = new Coord(raw[i][0], raw[i][1]);
+        }
+        return result;
     }
-    return result;
-}
 
     public TelemetryState() {}
 
@@ -60,6 +66,10 @@ private static Coord[] buildChargingStationsFromConfig() {
     
     public float getBattery() {
         return battery;
+    }
+       
+    public synchronized common.MessageFormat.RoverStatus getStatus() {
+        return status;
     }
 
     /**
@@ -86,26 +96,38 @@ private static Coord[] buildChargingStationsFromConfig() {
     }
 
     /**
-     * ✅ NOVO: Atualiza estado baseado no tempo decorrido
-     * Chamado automaticamente pela thread de telemetria
+     * tick() atualiza bateria e sensores e trata transições relacionadas à recarga:
+     * - SLEEP -> RECHARGING: se estiver na base e bateria < 95%
+     * - RECHARGING -> SLEEP: se estiver na base e bateria >= 100%
      */
     public synchronized void tick() {
         long currentTime = System.currentTimeMillis();
         float deltaTimeSeconds = (currentTime - lastUpdateTime) / 1000.0f;
         lastUpdateTime = currentTime;
-
-        // Atualizar bateria baseado no tempo
+    
+        // Transição automática: SLEEP com bateria baixa → RECHARGING
+        if (status == RoverStatus.STATUS_SLEEP && isAtChargingBase() && battery < 95.0f) {
+            status = RoverStatus.STATUS_RECHARGING;
+            System.out.println("[TelemetryState] 💤→🔌 SLEEP → RECHARGING (bateria < 95%)");
+        }
+    
+        // Atualizar bateria baseado no estado atual
         if (status == RoverStatus.STATUS_RECHARGING) {
             rechargeBattery(deltaTimeSeconds);
         } else {
-            boolean moving = (speed > 0.1f || status == RoverStatus.STATUS_TRAVELING);
             consumeBattery(deltaTimeSeconds);
         }
 
-        // Atualizar ambiente
+        // Após recarga, se estivermos na base e a bateria chegou a 100%, ir para SLEEP
+        if (status == RoverStatus.STATUS_RECHARGING && isAtChargingBase() && battery >= 100.0f) {
+            // Garantir bateria exatamente 100%
+            battery = 100.0f;
+            status = RoverStatus.STATUS_SLEEP;
+            System.out.println("[TelemetryState] 🔌→💤 RECHARGING → SLEEP (bateria = 100%)");
+        }
+    
+        // Atualizar ambiente, temperatura, consumo
         updateEnvironment();
-        
-        // Atualizar temperatura e consumo
         boolean moving = (speed > 0.1f || status == RoverStatus.STATUS_TRAVELING);
         updateConsumption(moving);
         updateTemperature(moving);
@@ -117,6 +139,11 @@ private static Coord[] buildChargingStationsFromConfig() {
     private void updateConsumption(boolean moving) {
         if (status == RoverStatus.STATUS_RECHARGING) {
             consumption = 0.0f;
+        } else if (status == RoverStatus.STATUS_SLEEP) {
+            consumption = CONSUMPTION_SLEEP;  // 50W
+        } else if (isAtChargingBase() && status == RoverStatus.STATUS_READY) {
+            // READY na base = standby
+            consumption = CONSUMPTION_SLEEP * 2.0f;  // 100W
         } else if (moving || status == RoverStatus.STATUS_TRAVELING) {
             consumption = Config.CONSUMPTION_MOVING_MIN + 
                          random.nextFloat() * (Config.CONSUMPTION_MOVING_MAX - Config.CONSUMPTION_MOVING_MIN);
@@ -228,7 +255,7 @@ private static Coord[] buildChargingStationsFromConfig() {
     }
 
     /**
-     * ✅ Método público para forçar recarga (usado quando rover chega à base manualmente)
+     * Método público para forçar recarga (se necessário)
      */
     public synchronized void forceRecharge(float deltaTimeSeconds) {
         rechargeBattery(deltaTimeSeconds);
@@ -244,27 +271,31 @@ private static Coord[] buildChargingStationsFromConfig() {
     }
 
     /**
-     * ✅ NOVO: Encontra a estação de carregamento mais próxima
+     * Encontra a estação de carregamento mais próxima da posição atual
      */
     public synchronized Coord findNearestChargingStation() {
+        return findNearestChargingStationFrom(position);
+    }
+
+    /**
+     * Encontra a estação de carregamento mais próxima de uma posição específica
+     */
+    private Coord findNearestChargingStationFrom(Coord from) {
         Coord nearest = CHARGING_STATIONS[0];
-        float minDistance = calculateDistance(position, nearest);
+        float minDistance = calculateDistance(from, nearest);
 
         for (int i = 1; i < CHARGING_STATIONS.length; i++) {
-            float distance = calculateDistance(position, CHARGING_STATIONS[i]);
+            float distance = calculateDistance(from, CHARGING_STATIONS[i]);
             if (distance < minDistance) {
                 minDistance = distance;
                 nearest = CHARGING_STATIONS[i];
             }
         }
-
-        System.out.printf("[Rover] Estação mais próxima: (%.0f, %.0f) - Distância: %.1fm%n", 
-                         nearest.x, nearest.y, minDistance);
         return nearest;
     }
 
     /**
-     * ✅ NOVO: Retorna todas as estações de carregamento
+     * Retorna todas as estações de carregamento
      */
     public static Coord[] getChargingStations() {
         return CHARGING_STATIONS.clone();
@@ -290,7 +321,8 @@ private static Coord[] buildChargingStationsFromConfig() {
     }
 
     /**
-     * ✅ ATUALIZADO: Usa estação mais próxima para cálculo
+     * Verifica se tem bateria suficiente para completar uma missão
+     * Considera: viagem até missão + execução + retorno à estação mais próxima
      */
     public synchronized boolean hasSufficientBatteryForMission(
             Coord missionLocation, 
@@ -333,23 +365,9 @@ private static Coord[] buildChargingStationsFromConfig() {
         return sufficient;
     }
 
-    
-    
-    private Coord findNearestChargingStationFrom(Coord from) {
-        Coord nearest = CHARGING_STATIONS[0];
-        float minDistance = calculateDistance(from, nearest);
-
-        for (int i = 1; i < CHARGING_STATIONS.length; i++) {
-            float distance = calculateDistance(from, CHARGING_STATIONS[i]);
-            if (distance < minDistance) {
-                minDistance = distance;
-                nearest = CHARGING_STATIONS[i];
-            }
-        }
-        return nearest;
-    }
-
-    
+    /**
+     * Verifica se o rover está numa estação de carregamento
+     */
     public synchronized boolean isAtChargingBase() {
         for (Coord station : CHARGING_STATIONS) {
             float distance = calculateDistance(position, station);
@@ -361,13 +379,8 @@ private static Coord[] buildChargingStationsFromConfig() {
     }
 
     /**
-     * Verifica se bateria está criticamente baixa
+     * Converte o estado atual para payload de telemetria
      */
-    public synchronized boolean isBatteryLow() {
-        return battery <= Config.BATTERY_LOW_THRESHOLD;
-    }
-
- 
     public synchronized TelemetryPayload toPayload() {
         TelemetryPayload payload = new TelemetryPayload();
         

@@ -100,7 +100,7 @@ public final class Config {
     public static final float BATTERY_CAPACITY_WH = 1000.0f;
 
     /** Nível crítico de bateria (%) - rover volta para base */
-    public static final float BATTERY_LOW_THRESHOLD = 30.0f;  // Aumentado para 30%
+    // public static final float BATTERY_LOW_THRESHOLD = 30.0f;  // Aumentado para 30%
 
     /** Taxa de recarga na base (% por hora) */
     public static final float BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR = 3000.0f; // Recarga rápida: ~2 min para 100%
