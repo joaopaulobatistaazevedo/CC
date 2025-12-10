@@ -82,8 +82,7 @@ public class MessageFormat{
 
         @Override
         public byte[] serialize() {
-            //System.out.println("[Message] Serializando mensagem: " + this.toString());
-            byte[] data = new byte[1024];
+            byte[] data = new byte[12 + payload.serialize().length];
             
             writeInt(type.ordinal(), data, 0);
             writeInt(roverId, data, 4);

@@ -79,22 +79,22 @@ public final class Config {
     public static final float BATTERY_INITIAL = 100.0f;
     
     /** Capacidade da bateria (Watt-hours) */
-    public static final float BATTERY_CAPACITY_WH = 5000.0f;
+    public static final float BATTERY_CAPACITY_WH = 1000.0f;
     
     /** Taxa de recarga (% por hora) */
-    public static final float BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR = 50.0f;
+    public static final float BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR = 25.0f;
     
     /** Consumo em idle (Watts) */
-    public static final float CONSUMPTION_IDLE_MIN = 20.0f;
-    public static final float CONSUMPTION_IDLE_MAX = 30.0f;
+    public static final float CONSUMPTION_IDLE_MIN = 60.0f;
+    public static final float CONSUMPTION_IDLE_MAX = 80.0f;
     
     /** Consumo em missão (Watts) */
-    public static final float CONSUMPTION_MISSION_MIN = 50.0f;
-    public static final float CONSUMPTION_MISSION_MAX = 70.0f;
+    public static final float CONSUMPTION_MISSION_MIN = 90.0f;
+    public static final float CONSUMPTION_MISSION_MAX = 110.0f;
     
     /** Consumo em movimento (Watts) */
-    public static final float CONSUMPTION_MOVING_MIN = 80.0f;
-    public static final float CONSUMPTION_MOVING_MAX = 100.0f;
+    public static final float CONSUMPTION_MOVING_MIN = 100.0f;
+    public static final float CONSUMPTION_MOVING_MAX = 120.0f;
     
     // ==================== TELEMETRIA - TEMPERATURA ====================
     
@@ -140,14 +140,14 @@ public final class Config {
     // ==================== ESTAÇÕES DE CARREGAMENTO ====================
     
     /** Raio de proximidade para considerar rover "na base" (metros) */
-    public static final float BASE_PROXIMITY_RADIUS = 5.0f;
+    public static final float BASE_PROXIMITY_RADIUS = 0.2f;
     
     /** Coordenadas das estações de carregamento (x, y) */
     public static final float[][] CHARGING_STATIONS = {
         {0.0f, 0.0f},      // Base principal
-        {200.0f, 200.0f},  // Estação nordeste
-        {-150.0f, 100.0f}, // Estação noroeste
-        {100.0f, -100.0f}  // Estação sudeste
+        {500.0f, 500.0f},  // Estação nordeste
+        {-250.0f, 300.0f}, // Estação noroeste
+        {200.0f, -200.0f}  // Estação sudeste
     };
     
     // ==================== MOTHERSHIP ====================
