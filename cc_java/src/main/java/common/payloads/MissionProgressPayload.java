@@ -33,7 +33,7 @@ public class MissionProgressPayload implements Payload {
 
         writeInt(missionId, data, p);         p += 4;
         writeInt(progressPercent, data, p);   p += 4;
-        writeInt(status.ordinal(), data, p);  p += 4;
+        writeInt(status.getCode(), data, p);  p += 4;
 
         writeInt(summaryBytes.length, data, p); 
         p += 4;
@@ -51,7 +51,7 @@ public class MissionProgressPayload implements Payload {
         progressPercent = readInt(data, p);   p += 4;
 
         int statusOrdinal = readInt(data, p); p += 4;
-        status = RoverStatus.values()[statusOrdinal];
+        status = RoverStatus.fromCode(statusOrdinal);
 
         int len = readInt(data, p);           p += 4;
 

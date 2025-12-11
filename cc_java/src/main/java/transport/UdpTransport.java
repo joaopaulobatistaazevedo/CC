@@ -102,7 +102,7 @@ public class UdpTransport implements Transport {
             throw new IOException("Tipo inválido: " + typeOrdinal);
         }
 
-        MessageFormat.MessageType type = MessageFormat.MessageType.values()[typeOrdinal];
+        MessageFormat.MessageType type = MessageFormat.MessageType.fromCode(typeOrdinal);
 
         return switch (type) {
             case MSG_ACK -> new AckPayload();

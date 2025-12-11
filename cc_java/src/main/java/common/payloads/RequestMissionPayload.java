@@ -1,7 +1,6 @@
 package common.payloads;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import common.MessageFormat.RoverCapability;
@@ -29,7 +28,7 @@ public class RequestMissionPayload implements Payload {
         byte[] data = new byte[2 + MAX_ROVER_CAPS];
 
         // status como int → armazenado em 1 byte
-        int statusInt = status.ordinal();
+        int statusInt = status.getCode();
         data[p++] = (byte) statusInt;
 
         // número de capacidades como int → armazenado em 1 byte

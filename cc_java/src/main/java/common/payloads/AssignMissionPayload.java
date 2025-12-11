@@ -7,7 +7,6 @@ import common.locations.Location;
 import common.parameters.CaptureParams;
 import common.parameters.MissionParams;
 import common.parameters.SampleParams;
-import java.util.Arrays;
 
 public class AssignMissionPayload implements Payload {
     public int missionId;
@@ -48,7 +47,7 @@ public class AssignMissionPayload implements Payload {
 
         // ---- escrever ----
         writeInt(missionId, data, p);               p += 4;
-        writeInt(task.ordinal(), data, p);          p += 4;
+        writeInt(task.getCode(), data, p);          p += 4;
         writeInt(durationSeconds, data, p);         p += 4;
         writeInt(updateIntervalSeconds, data, p);   p += 4;
 
@@ -79,7 +78,7 @@ public class AssignMissionPayload implements Payload {
         // 1) ints fixos
         missionId = readInt(data, p); p += 4;
         int taskOrdinal = readInt(data, p); p += 4;
-        task = MissionTask.values()[taskOrdinal];
+        task = MissionTask.fromCode(taskOrdinal);
 
         durationSeconds = readInt(data, p); p += 4;
         updateIntervalSeconds = readInt(data, p); p += 4;

@@ -82,7 +82,7 @@ public class TelemetryPayload implements Payload {
         writeFloat(radiation, data, p);          p += 4;
 
         // Estado (4 bytes)
-        writeInt(status.ordinal(), data, p);     p += 4;
+        writeInt(status.getCode(), data, p);     p += 4;
 
         // Tempo (16 bytes)
         writeLong(timestamp, data, p);           p += 8;
@@ -119,7 +119,7 @@ public class TelemetryPayload implements Payload {
 
         // Estado (4 bytes)
         int statusOrdinal = readInt(data, p);        p += 4;
-        status = RoverStatus.values()[statusOrdinal];
+        status = RoverStatus.fromCode(statusOrdinal);
 
         // Tempo (16 bytes)
         timestamp = readLong(data, p);          p += 8;

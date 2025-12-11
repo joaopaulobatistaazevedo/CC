@@ -1,35 +1,61 @@
 package common;
 
-import java.io.IOException;
-import java.util.Arrays;
-
-import common.payloads.AckPayload;
-import common.payloads.AssignMissionPayload;
-import common.payloads.HeartbeatPayload;
-import common.payloads.MissionCompletePayload;
-import common.payloads.MissionProgressPayload;
 import common.payloads.Payload;
-import common.payloads.RequestMissionPayload;
-import common.payloads.TelemetryPayload;
 
 public class MessageFormat{
     
     public enum MessageType {
-        MSG_REQUEST_MISSION,
-        MSG_ASSIGN_MISSION,
-        MSG_MISSION_PROGRESS,
-        MSG_MISSION_COMPLETE,
-        MSG_ACK,
-        MSG_TELEMETRY,
-        MSG_HEARTBEAT
+        MSG_REQUEST_MISSION(1),
+        MSG_ASSIGN_MISSION(2),
+        MSG_MISSION_PROGRESS(3),
+        MSG_MISSION_COMPLETE(4),
+        MSG_ACK(5),
+        MSG_TELEMETRY(6),
+        MSG_HEARTBEAT(7);
+
+        private final int code;
+
+        MessageType(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static MessageType fromCode(int code) {
+            for (MessageType cap : values()) {
+                if (cap.code == code)
+                    return cap;
+            }
+            throw new IllegalArgumentException("Código inválido: " + code);
+        }
     }
 
     public enum RoverStatus {
-        STATUS_READY,
-        STATUS_BUSY,
-        STATUS_RECHARGING,
-        STATUS_TRAVELING,
-        STATUS_SLEEP
+        STATUS_READY(1),
+        STATUS_BUSY(2),
+        STATUS_RECHARGING(3),
+        STATUS_TRAVELING(4),
+        STATUS_SLEEP(5);
+
+        private final int code;
+
+        RoverStatus(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static RoverStatus fromCode(int code) {
+            for (RoverStatus cap : values()) {
+                if (cap.code == code)
+                    return cap;
+            }
+            throw new IllegalArgumentException("Código inválido: " + code);
+        }
     }
 
     public enum RoverCapability {
@@ -58,10 +84,28 @@ public class MessageFormat{
     }
 
     public enum MissionTask {
-        TASK_CAPTURE_IMAGES,
-        TASK_MAP_ZONE,
-        TASK_COLLECT_SAMPLE,
-        TASK_WEATHER_ANALYSIS
+        TASK_CAPTURE_IMAGES(1),
+        TASK_MAP_ZONE(2),
+        TASK_COLLECT_SAMPLE(3),
+        TASK_WEATHER_ANALYSIS(4);
+
+        private final int code;
+
+        MissionTask(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static MissionTask fromCode(int code) {
+            for (MissionTask cap : values()) {
+                if (cap.code == code)
+                    return cap;
+            }
+            throw new IllegalArgumentException("Código inválido: " + code);
+        }
     }
 
     public static class Message<T extends Payload> implements Payload{
@@ -84,7 +128,7 @@ public class MessageFormat{
         public byte[] serialize() {
             byte[] data = new byte[12 + payload.serialize().length];
             
-            writeInt(type.ordinal(), data, 0);
+            writeInt(type.getCode(), data, 0);
             writeInt(roverId, data, 4);
             writeInt(seq, data, 8);
             byte[] payloadBytes = payload.serialize();
@@ -105,7 +149,7 @@ public class MessageFormat{
             // 1) type (int de 4 bytes)
             int typeOrdinal = readInt(data, p);
             p += 4;
-            this.type = MessageType.values()[typeOrdinal];
+            this.type = MessageType.fromCode(typeOrdinal);
 
             // 2) roverId (int)
             this.roverId = readInt(data, p);

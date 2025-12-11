@@ -22,7 +22,7 @@ public class AckPayload implements Payload {
         int p = 0;
         writeInt(missionId, data, p);
         p += 4;
-        data[p++] = (byte) refType.ordinal();
+        data[p++] = (byte) refType.getCode();
         writeInt(refId, data, p);
         return data;
     }
@@ -34,7 +34,7 @@ public class AckPayload implements Payload {
         missionId = readInt(data, p);
         p += 4;
         int ord = data[p++] & 0xFF;
-        refType = MessageType.values()[ord];
+        refType = MessageType.fromCode(ord);
         refId = readInt(data, p);
     }
 }
