@@ -25,7 +25,5 @@ public class MissionRequirements {
                         new MissionRequirements(MissionTask.TASK_COLLECT_SAMPLE,
                                         new RoverCapability[] { RoverCapability.CAP_DRILL,
                                                         RoverCapability.CAP_ANALYSIS_UNIT }),
-                        new MissionRequirements(MissionTask.TASK_WEATHER_ANALYSIS,
-                                        new RoverCapability[] { RoverCapability.CAP_WEATHER_SENSOR })
         };
 }

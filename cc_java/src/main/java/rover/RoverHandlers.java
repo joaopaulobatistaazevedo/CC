@@ -473,16 +473,6 @@ public class RoverHandlers {
                     else return String.format("Coleta finalizada! %d amostras catalogadas", sampleCount);
                 }
                 
-                case TASK_WEATHER_ANALYSIS -> {
-                    if (percent == 0) return "Calibrando sensores atmosféricos...";
-                    else if (percent < 20) return String.format("Medindo temperatura e pressão... %d%%", percent);
-                    else if (percent < 40) return String.format("Analisando composição atmosférica... %d%%", percent);
-                    else if (percent < 60) return String.format("Detectando padrões de vento... %d%%", percent);
-                    else if (percent < 80) return String.format("Monitorando níveis de radiação... %d%%", percent);
-                    else if (percent < 100) return String.format("Compilando dados meteorológicos... %d%%", percent);
-                    else return "Análise meteorológica completa!";
-                }
-                
                 default -> {
                     return String.format("Executando missão... %d%%", percent);
                 }
@@ -514,12 +504,6 @@ public class RoverHandlers {
                     }
                     return String.format("Rover %d coletou %d amostras geológicas em %s.",
                             ctx.getRoverId(), numSamples, 
-                            assign.location != null ? assign.location.toString() : "desconhecida");
-                }
-                    
-                case TASK_WEATHER_ANALYSIS -> {
-                    return String.format("Rover %d finalizou análise meteorológica em %s.",
-                            ctx.getRoverId(), 
                             assign.location != null ? assign.location.toString() : "desconhecida");
                 }
                     

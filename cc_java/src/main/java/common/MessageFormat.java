@@ -84,10 +84,11 @@ public class MessageFormat{
     }
 
     public enum MissionTask {
+
         TASK_CAPTURE_IMAGES(1),
         TASK_MAP_ZONE(2),
-        TASK_COLLECT_SAMPLE(3),
-        TASK_WEATHER_ANALYSIS(4);
+        TASK_COLLECT_SAMPLE(3);
+        // TASK_WEATHER_ANALYSIS(4);
 
         private final int code;
 
