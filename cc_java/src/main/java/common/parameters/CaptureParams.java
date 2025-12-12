@@ -1,7 +1,5 @@
 package common.parameters;
 
-import java.nio.ByteBuffer;
-
 /**
  * Parâmetros para missões de captura de imagens
  */
@@ -18,14 +16,16 @@ public class CaptureParams implements MissionParams {
     }
 
     @Override
-    public void serialize(ByteBuffer buffer) {
-        buffer.putInt(photoCount);
-        buffer.putInt(resolution);
+    public byte[] serialize() {
+        byte[] data = new byte[8];   // 4 bytes int + 4 bytes float
+        writeInt(photoCount, data, 0);
+        writeInt(resolution, data, 4);
+        return data;
     }
 
     @Override
-    public void deserialize(ByteBuffer buffer) {
-        photoCount = buffer.getInt();
-        resolution = buffer.getInt();
+    public void deserialize(byte[] data) {
+        photoCount = readInt(data, 0);
+        resolution = readInt(data, 4);
     }
 }

@@ -5,8 +5,6 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
-import java.nio.BufferUnderflowException;
-import java.nio.ByteBuffer;
 
 import common.Config;
 import common.MessageFormat;
@@ -65,20 +63,11 @@ public class UdpTransport implements Transport {
 
             byte[] data = new byte[packet.getLength()];
             System.arraycopy(packet.getData(), 0, data, 0, packet.getLength());
-            ByteBuffer bb = ByteBuffer.wrap(data);
 
-            byte typeByte = bb.get();
-            
-            if (typeByte < 0 || typeByte >= MessageFormat.MessageType.values().length) {
-                throw new IOException("Tipo inválido: " + typeByte);
-            }
-            
-            MessageFormat.MessageType type = MessageFormat.MessageType.values()[typeByte];
-            Payload payload = createPayload(type);
-
+            // Deserialize the message using new byte array approach
+            Payload payloadInstance = createPayloadInstance(data);
             Message<Payload> msg = new Message<>();
-            msg.type = type;
-            msg.deserialize(bb, payload);
+            msg.deserialize(data, payloadInstance);
 
             InetSocketAddress sender = new InetSocketAddress(
                     packet.getAddress(), packet.getPort());
@@ -87,15 +76,34 @@ public class UdpTransport implements Transport {
 
         } catch (SocketTimeoutException e) {
             return null;
-        } catch (BufferUnderflowException e) {
-            System.err.println("[Transport] Erro ao desserializar");
+        } catch (Exception e) {
+            System.err.println("[Transport] Erro ao desserializar: " + e.getMessage());
             return null;
         } finally {
             socket.setSoTimeout(oldTimeout);
         }
     }
 
-    private Payload createPayload(MessageFormat.MessageType type) throws IOException {
+    /**
+     * Creates the appropriate payload instance based on message type in data
+     */
+    private Payload createPayloadInstance(byte[] data) throws IOException {
+        if (data.length < 4) {
+            throw new IOException("Data too short to determine message type");
+        }
+
+        // Read message type from first 4 bytes (as int)
+        int typeOrdinal = ((data[0] & 0xFF) << 24) |
+                         ((data[1] & 0xFF) << 16) |
+                         ((data[2] & 0xFF) << 8) |
+                         ((data[3] & 0xFF));
+
+        if (typeOrdinal < 0 || typeOrdinal >= MessageFormat.MessageType.values().length) {
+            throw new IOException("Tipo inválido: " + typeOrdinal);
+        }
+
+        MessageFormat.MessageType type = MessageFormat.MessageType.fromCode(typeOrdinal);
+
         return switch (type) {
             case MSG_ACK -> new AckPayload();
             case MSG_REQUEST_MISSION -> new RequestMissionPayload();
@@ -103,7 +111,7 @@ public class UdpTransport implements Transport {
             case MSG_MISSION_PROGRESS -> new MissionProgressPayload();
             case MSG_MISSION_COMPLETE -> new MissionCompletePayload();
             case MSG_TELEMETRY -> new TelemetryPayload();
-            case MSG_HEARTBEAT -> new HeartbeatPayload(); 
+            case MSG_HEARTBEAT -> new HeartbeatPayload();
             default -> throw new IOException("Tipo não suportado: " + type);
         };
     }

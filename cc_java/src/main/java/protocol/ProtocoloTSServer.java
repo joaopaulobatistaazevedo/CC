@@ -1,7 +1,5 @@
 package protocol;
 
-import java.nio.ByteBuffer;
-
 import common.payloads.TelemetryPayload;
 
 /**
@@ -13,12 +11,10 @@ public final class ProtocoloTSServer {
 
     /**
      * Converte bytes recebidos num TelemetryPayload.
-     * Deve ser o inverso exato de encodeTelemetry usado no cliente.
      */
     public static TelemetryPayload decodeTelemetry(byte[] data) {
-        ByteBuffer buffer = ByteBuffer.wrap(data);
         TelemetryPayload payload = new TelemetryPayload();
-        payload.deserialize(buffer);
+        payload.deserialize(data);
         return payload;
     }
 }

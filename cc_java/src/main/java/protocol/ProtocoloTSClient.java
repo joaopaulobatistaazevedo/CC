@@ -2,9 +2,7 @@ package protocol;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.nio.ByteBuffer;
 
-import common.Config;
 import common.payloads.TelemetryPayload;
 import transport.TCPClient;
 
@@ -24,21 +22,17 @@ public class ProtocoloTSClient {
 
     // handshake: primeiro frame = roverId (4 bytes)
     private void sendId() throws IOException {
-        ByteBuffer bb = ByteBuffer.allocate(4);
-        bb.putInt(roverId);
-        transport.send(bb.array());
+        byte[] idBytes = new byte[4];
+        idBytes[0] = (byte)(roverId >>> 24);
+        idBytes[1] = (byte)(roverId >>> 16);
+        idBytes[2] = (byte)(roverId >>> 8);
+        idBytes[3] = (byte)(roverId);
+        transport.send(idBytes);
     }
 
     // envia TelemetryPayload serializado
     public void sendTelemetry(TelemetryPayload msg) throws IOException {
-        ByteBuffer bb = ByteBuffer.allocate(Config.TELEMETRY_BUFFER_SIZE);
-        msg.serialize(bb);
-        
-        // Enviar apenas os bytes escritos
-        byte[] data = new byte[bb.position()];
-        bb.flip();
-        bb.get(data);
-        
+        byte[] data = msg.serialize();
         transport.send(data);
     }
 

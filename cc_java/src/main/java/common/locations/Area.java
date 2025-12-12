@@ -1,7 +1,5 @@
 package common.locations;
 
-import java.nio.ByteBuffer;
-
 // Área retangular usando Coord
 public class Area implements Location {
     public Coord p1;
@@ -18,15 +16,23 @@ public class Area implements Location {
     }
 
     @Override
-    public void serialize(ByteBuffer buffer) {
-        p1.serialize(buffer);
-        p2.serialize(buffer);
+    public byte[] serialize() {
+        byte[] data = new byte[16];
+        byte[] coord1 = p1.serialize();
+        byte[] coord2 = p2.serialize();
+        System.arraycopy(coord1, 0, data, 0, 8);
+        System.arraycopy(coord2, 0, data, 0, 8);
+        return data;
     }
 
     @Override
-    public void deserialize(ByteBuffer buffer) {
-        p1.deserialize(buffer);
-        p2.deserialize(buffer);
+    public void deserialize(byte[] data) {
+        byte[] coord1 = new byte[8];
+        byte[] coord2 = new byte[8];
+        System.arraycopy(data, 0, coord1, 0, 8);
+        System.arraycopy(data, 8, coord2, 0, 8);
+        p1.deserialize(coord1);
+        p2.deserialize(coord2);
     }
 
     @Override

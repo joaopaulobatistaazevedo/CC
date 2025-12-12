@@ -1,7 +1,5 @@
 package common.locations;
 
-import java.nio.ByteBuffer;
-
 public class Coord implements Location {
     public float x;
     public float y;
@@ -17,15 +15,19 @@ public class Coord implements Location {
     }
 
     @Override
-    public void serialize(ByteBuffer buffer) {
-        buffer.putFloat(x);
-        buffer.putFloat(y);
+    public byte[] serialize() {
+        byte[] data = new byte[8];
+
+        writeFloat(x, data, 0);
+        writeFloat(y, data, 4);
+
+        return data;
     }
 
     @Override
-    public void deserialize(ByteBuffer buffer) {
-        x = buffer.getFloat();
-        y = buffer.getFloat();
+    public void deserialize(byte[] data) {
+        x = readFloat(data, 0);
+        y = readFloat(data, 4);
     }
 
     @Override

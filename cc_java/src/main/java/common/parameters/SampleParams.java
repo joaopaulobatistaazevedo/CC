@@ -1,7 +1,5 @@
 package common.parameters;
 
-import java.nio.ByteBuffer;
-
 /**
  * Parâmetros para missões de recolha de amostras
  */
@@ -18,14 +16,17 @@ public class SampleParams implements MissionParams {
     }
 
     @Override
-    public void serialize(ByteBuffer buffer) {
-        buffer.putInt(sampleCount);
-        buffer.putFloat(depthCm);
+    public byte[] serialize() {
+        byte[] data = new byte[8];   // 4 bytes int + 4 bytes float
+        writeInt(sampleCount, data, 0);
+        writeFloat(depthCm, data, 4);
+        return data;
     }
 
+
     @Override
-    public void deserialize(ByteBuffer buffer) {
-        sampleCount = buffer.getInt();
-        depthCm = buffer.getFloat();
+    public void deserialize(byte[] data) {
+        sampleCount = readInt(data, 0);
+        depthCm = readFloat(data, 4);
     }
 }

@@ -18,7 +18,7 @@ public final class Config {
     public static final int API_REST_PORT = 8080;
     
     /** IP padrão da Nave-Mãe (localhost) */
-    public static final String MOTHERSHIP_IP = "10.0.10.1";
+    public static final String MOTHERSHIP_IP = "127.0.0.1";
     
     // ==================== TRANSPORTE UDP ====================
     
@@ -72,52 +72,29 @@ public final class Config {
     
     /** Percentual de progresso para log (a cada 10%) */
     public static final int PROGRESS_LOG_INTERVAL = 10;
-
-    // ==================== BASE / ESTAÇÕES DE RECARGA ====================
-
-    public static final float BASE_CHARGING_X = 0.0f;
-    public static final float BASE_CHARGING_Y = 0.0f;
-    public static final float BASE_PROXIMITY_RADIUS = 5.0f;
     
-    /** Coordenadas das estações de carregamento (m) */
-    public static final float[][] CHARGING_STATIONS = {
-        // Base principal (na nave-mãe)
-        { BASE_CHARGING_X, BASE_CHARGING_Y },
-    
-        // Posto Oeste, mais ou menos a meio das missões 1/3/5
-        { 40.0f, 20.0f },
-    
-        // Posto Leste, mais perto das zonas das missões 2/4
-        { 140.0f, 80.0f }
-    };
-
     // ==================== TELEMETRIA - BATERIA ====================
-
-    /** ✅ Bateria inicial (%) - COMEÇA CHEIA */
+    
+    /** Bateria inicial (%) */
     public static final float BATTERY_INITIAL = 100.0f;
-
-    /** Capacidade total da bateria (Wh - Watt-hora) */
+    
+    /** Capacidade da bateria (Watt-hours) */
     public static final float BATTERY_CAPACITY_WH = 1000.0f;
-
-    /** Nível crítico de bateria (%) - rover volta para base */
-    // public static final float BATTERY_LOW_THRESHOLD = 30.0f;  // Aumentado para 30%
-
-    /** Taxa de recarga na base (% por hora) */
-    public static final float BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR = 3000.0f; // Recarga rápida: ~2 min para 100%
-
-    /** ✅ Consumo em idle (Watts) - MUITO AUMENTADO */
-    public static final float CONSUMPTION_IDLE_MIN = 4000.0f;     // 200W
-    public static final float CONSUMPTION_IDLE_MAX = 5000.0f;     // 300W
-
-    /** ✅ Consumo em missão (Watts) - EXTREMAMENTE AUMENTADO */
-    public static final float CONSUMPTION_MISSION_MIN = 15000.0f;   // 800W
-    public static final float CONSUMPTION_MISSION_MAX = 20000.0f;  // 1000W
-
-    /** ✅ Consumo em movimento (Watts) - CONSUMO MASSIVO */
-    public static final float CONSUMPTION_MOVING_MIN = 40000.0f;   // 5000W (5kW!)
-    public static final float CONSUMPTION_MOVING_MAX = 50000.0f;   // 6000W (6kW!)
-
-
+    
+    /** Taxa de recarga (% por hora) */
+    public static final float BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR = 25.0f;
+    
+    /** Consumo em idle (Watts) */
+    public static final float CONSUMPTION_IDLE_MIN = 60.0f;
+    public static final float CONSUMPTION_IDLE_MAX = 80.0f;
+    
+    /** Consumo em missão (Watts) */
+    public static final float CONSUMPTION_MISSION_MIN = 90.0f;
+    public static final float CONSUMPTION_MISSION_MAX = 110.0f;
+    
+    /** Consumo em movimento (Watts) */
+    public static final float CONSUMPTION_MOVING_MIN = 100.0f;
+    public static final float CONSUMPTION_MOVING_MAX = 120.0f;
     
     // ==================== TELEMETRIA - TEMPERATURA ====================
     
@@ -159,6 +136,19 @@ public final class Config {
     public static final float RADIATION_MIN = 0.05f;
     public static final float RADIATION_MAX = 0.12f;
     public static final float RADIATION_VARIATION = 0.02f;
+    
+    // ==================== ESTAÇÕES DE CARREGAMENTO ====================
+    
+    /** Raio de proximidade para considerar rover "na base" (metros) */
+    public static final float BASE_PROXIMITY_RADIUS = 0.2f;
+    
+    /** Coordenadas das estações de carregamento (x, y) */
+    public static final float[][] CHARGING_STATIONS = {
+        {0.0f, 0.0f},      // Base principal
+        {500.0f, 500.0f},  // Estação nordeste
+        {-250.0f, 300.0f}, // Estação noroeste
+        {200.0f, -200.0f}  // Estação sudeste
+    };
     
     // ==================== MOTHERSHIP ====================
     

@@ -1,6 +1,5 @@
 package common.payloads;
 
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
 import common.MessageFormat.RoverStatus;
@@ -23,26 +22,47 @@ public class MissionProgressPayload implements Payload {
     }
 
     @Override
-    public void serialize(ByteBuffer buffer) {
-        buffer.putInt(missionId);
-        buffer.putInt(progressPercent);
-        buffer.putInt(status.ordinal());
+    public byte[] serialize() {
+        byte[] summaryBytes = summary.getBytes(StandardCharsets.UTF_8);
 
-        // Serializar string (length + bytes UTF-8)
-        byte[] bytes = summary.getBytes(StandardCharsets.UTF_8);
-        buffer.putInt(bytes.length);
-        buffer.put(bytes);
+        // 4 ints (4 bytes each) + size of string
+        int total = 4 + 4 + 4 + 4 + summaryBytes.length;
+        byte[] data = new byte[total];
+
+        int p = 0;
+
+        writeInt(missionId, data, p);         p += 4;
+        writeInt(progressPercent, data, p);   p += 4;
+        writeInt(status.getCode(), data, p);  p += 4;
+
+        writeInt(summaryBytes.length, data, p); 
+        p += 4;
+
+        System.arraycopy(summaryBytes, 0, data, p, summaryBytes.length);
+
+        return data;
     }
 
     @Override
-    public void deserialize(ByteBuffer buffer) {
-        this.missionId = buffer.getInt();
-        this.progressPercent = buffer.getInt();
-        this.status = RoverStatus.values()[buffer.getInt()];
+    public void deserialize(byte[] data) {
+        int p = 0;
 
-        int len = buffer.getInt();
+        missionId = readInt(data, p);         p += 4;
+        progressPercent = readInt(data, p);   p += 4;
+
+        int statusOrdinal = readInt(data, p); p += 4;
+        status = RoverStatus.fromCode(statusOrdinal);
+
+        int len = readInt(data, p);           p += 4;
+
+        // Validar length
+        if (len < 0 || p + len > data.length) {
+            throw new IllegalArgumentException("Invalid summary length: " + len);
+        }
+
         byte[] bytes = new byte[len];
-        buffer.get(bytes);
-        this.summary = new String(bytes, StandardCharsets.UTF_8);
+        System.arraycopy(data, p, bytes, 0, len);
+
+        summary = new String(bytes, StandardCharsets.UTF_8);
     }
 }
