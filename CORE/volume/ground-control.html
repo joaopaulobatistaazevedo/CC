@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ground Control - Mars Rover Operations</title>
+    <link rel="stylesheet" href="ground-control.css">
+</head>
+<body>
+    <div class="topbar">
+        <div class="topbar-left">
+            <div class="logo">
+                <div class="logo-icon">GC</div>
+                <div class="mission-info">
+                    <div class="mission-title">GROUND CONTROL</div>
+                    <div class="mission-name">Mars Rover Operations</div>
+                </div>
+            </div>
+        </div>
+        <div class="topbar-right">
+            <div class="status-indicator" id="mothership-status">
+                <div class="status-dot"></div>
+                <span>SYSTEMS OPERATIONAL</span>
+            </div>
+            <div class="timestamp" id="current-time">--:--:--</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="error-container"></div>
+
+        <div class="dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Missions</div>
+                    <div class="stat-value" id="stat-total">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Active Rovers</div>
+                    <div class="stat-value" id="stat-rovers">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">In Progress</div>
+                    <div class="stat-value" id="stat-progress">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Completed</div>
+                    <div class="stat-value" id="stat-completed">0</div>
+                </div>
+            </div>
+
+            <!-- MAPA -->
+            <div class="card map-section">
+                <div class="card-header">
+                    <div class="card-title">Mission Map</div>
+                </div>
+                <div id="map-container">
+                    <canvas id="mission-map"></canvas>
+                    <div class="map-legend">
+                        <span class="legend-item"><span class="legend-dot rover-dot"></span> Rover</span>
+                        <span class="legend-item"><span class="legend-dot mothership-dot"></span> Mothership</span>
+                        <span class="legend-item"><span class="legend-dot charger-dot"></span> Charging Station</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card rovers-section">
+                <div class="card-header">
+                    <div class="card-title">Active Rovers</div>
+                </div>
+                <div id="rovers-container">
+                    <div class="loading">Loading rover telemetry...</div>
+                </div>
+            </div>
+
+            <div class="card missions-section">
+                <div class="card-header">
+                    <div class="card-title">Mission Queue</div>
+                </div>
+                <div id="missions-container">
+                    <div class="loading">Loading missions...</div>
+                </div>
+            </div>
+
+            <div class="card logs-section">
+                <div class="card-header logs-header">
+                    <div class="card-title">System Logs</div>
+                    <div class="logs-controls">
+                        <button class="log-filter active" data-filter="ALL">ALL</button>
+                        <button class="log-filter" data-filter="ROVER">ROVER</button>
+                        <button class="log-filter" data-filter="MOTHERSHIP">MOTHERSHIP</button>
+                        <button class="log-filter" data-filter="MISSION">MISSION</button>
+                        <button class="log-filter" data-filter="INFO">INFO</button>
+                        <button class="log-filter" data-filter="WARNING">WARNING</button>
+                        <button class="log-filter" data-filter="ERROR">ERROR</button>
+                        <button class="btn-clear" onclick="clearLogs()">CLEAR</button>
+                    </div>
+                </div>
+                <div class="logs-container" id="logs-container">
+                    <div class="log-entry SYSTEM">
+                        <span class="log-timestamp">--:--:--</span>
+                        <span class="log-level">SYSTEM</span>
+                        <span class="log-source">CORE</span>
+                        <span class="log-message">Ground Control initialized. Waiting for data...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="ground-control.js"></script>
+</body>
+</html>
