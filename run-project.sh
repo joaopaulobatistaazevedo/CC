@@ -8,7 +8,7 @@ VOLUME_DIR="$CORE_DIR/volume"
 TOPOLOGY_FILE="$VOLUME_DIR/topologia_ProjetoCC.xml"
 
 echo "=========================================="
-echo "     🚀 RUN PROJECT – Projeto CC + CORE"
+echo "     RUN PROJECT"
 echo "=========================================="
 echo ""
 
