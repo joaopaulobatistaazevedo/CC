@@ -20,7 +20,7 @@ public class ProtocoloTSClient {
         sendId();   // handshake ao ligar
     }
 
-    // handshake: primeiro frame = roverId (4 bytes)
+    // handshake é roverId (4 bytes)
     private void sendId() throws IOException {
         byte[] idBytes = new byte[4];
         idBytes[0] = (byte)(roverId >>> 24);

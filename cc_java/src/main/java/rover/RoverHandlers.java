@@ -13,8 +13,8 @@ import common.payloads.AssignMissionPayload;
 import rover.RoverContext.MessageHandler;
 
 /**
- * Handlers de mensagens do Rover - VERSÃO FINAL CORRIGIDA
- * Gestão explícita de estados SLEEP/READY/RECHARGING
+ * Handlers de mensagens do Rover
+ * Gestão explícita de estados
  */
 public class RoverHandlers {
 
@@ -28,7 +28,7 @@ public class RoverHandlers {
                 return;
             }
 
-            // ✅ ACORDAR se estava em SLEEP
+            // Acordar se estava em SLEEP
             if (ctx.getStatus() == RoverStatus.STATUS_SLEEP) {
                 System.out.println("[Rover " + ctx.getRoverId() + "] ⏰ Acordando de modo SLEEP...");
                 ctx.setStatus(RoverStatus.STATUS_READY);
@@ -75,9 +75,9 @@ public class RoverHandlers {
 
             if (!hasSufficientBattery) {
                 System.out.println("[Rover " + ctx.getRoverId() + 
-                                 "] ⚠️ BATERIA INSUFICIENTE para missão " + missionId);
+                                 "] Bateria insuficiente para missão " + missionId);
                 System.out.println("[Rover " + ctx.getRoverId() + 
-                                 "] 🔋 Indo recarregar antes de aceitar missão...\n");
+                                 "] Indo recarregar antes de aceitar missão...\n");
                 
                 // Thread para recarregar e depois executar
                 new Thread(() -> {
@@ -86,7 +86,7 @@ public class RoverHandlers {
                         returnToBaseAndCharge(ctx);
                         
                         // 2. Acordar após recarga
-                        System.out.println("[Rover " + ctx.getRoverId() + "] ⏰ Acordando após recarga...");
+                        System.out.println("[Rover " + ctx.getRoverId() + "] Acordando após recarga...");
                         ctx.setStatus(RoverStatus.STATUS_READY);
                         ctx.updateTelemetryState(
                             ctx.getTelemetryState().getPosition(),
@@ -101,11 +101,11 @@ public class RoverHandlers {
                                 missionLocation, assign.durationSeconds)) {
                             
                             System.out.println("[Rover " + ctx.getRoverId() + 
-                                             "] ✅ Bateria OK! Iniciando missão " + missionId);
+                                             "] Bateria OK! Iniciando missão " + missionId);
                             executeMission(ctx, missionId, missionPayload);
                         } else {
                             System.err.println("[Rover " + ctx.getRoverId() + 
-                                              "] ❌ ERRO: Mesmo após recarga, bateria insuficiente!");
+                                              "] ERRO: Mesmo após recarga, bateria insuficiente!");
                         }
                         
                     } catch (IOException e) {
@@ -116,7 +116,7 @@ public class RoverHandlers {
                 }, "Mission-" + missionId + "-PreCharge").start();
                 
             } else {
-                // ✅ Bateria suficiente - executar imediatamente
+                // Bateria suficiente - executar imediatamente
                 new Thread(() -> {
                     try {
                         executeMission(ctx, missionId, missionPayload);
@@ -139,7 +139,7 @@ public class RoverHandlers {
             while (ctx.isRunning() && attempts < maxAttempts) {
                 attempts++;
                 System.out.println("[Rover " + ctx.getRoverId() + 
-                                 "] ⏳ Pedindo missão... (tentativa " + attempts + "/" + 
+                                 "] Pedindo missão... (tentativa " + attempts + "/" + 
                                  maxAttempts + ")");
                 
                 try {
@@ -159,7 +159,7 @@ public class RoverHandlers {
             }
             
             System.out.println("[Rover " + ctx.getRoverId() + 
-                             "] ⚠️ Não conseguiu contactar Nave-Mãe após " + 
+                             "] Não conseguiu contactar Nave-Mãe após " + 
                              maxAttempts + " tentativas");
             try {
                 handleMissionTimeout(ctx);
@@ -170,7 +170,7 @@ public class RoverHandlers {
         }
 
         /**
-         * ✅ CORRIGIDO: Recarrega até 100% e termina em SLEEP
+         * Recarrega até 100% e termina em SLEEP
          */
         private static void returnToBaseAndCharge(RoverContext ctx) throws IOException {
             Coord currentPos = ctx.getTelemetryState().getPosition();
@@ -193,7 +193,7 @@ public class RoverHandlers {
                 System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Já estou na base de recarga");
             }
         
-            // ✅ Recarregar até 100% (tick() faz a recarga automática)
+            // Recarregar até 100% (tick() faz a recarga automática)
             System.out.println("[Rover " + ctx.getRoverId() + "] 🔌 Conectado à base. Iniciando recarga...");
             ctx.setStatus(RoverStatus.STATUS_RECHARGING);
         
@@ -221,22 +221,22 @@ public class RoverHandlers {
                 }
             }
         
-            System.out.println("\n[Rover " + ctx.getRoverId() + "] ✅ BATERIA 100% CARREGADA!");
+            System.out.println("\n[Rover " + ctx.getRoverId() + "] Bateria a 100%");
             
-            // ✅ Terminar em SLEEP (consumo 50W)
+            // Terminar em SLEEP
             ctx.setStatus(RoverStatus.STATUS_SLEEP);
             ctx.updateTelemetryState(nearestStation, RoverStatus.STATUS_SLEEP, 
                                    100.0f, 0.0f, false);
             
-            System.out.println("[Rover " + ctx.getRoverId() + "] 💤 Entrando em modo SLEEP (50W)");
+            System.out.println("[Rover " + ctx.getRoverId() + "] Entrando em modo SLEEP");
             System.out.println("[Rover " + ctx.getRoverId() + "] ╚═══════════════════════════════════╝\n");
         }
 
         /**
-         * ✅ CORRIGIDO: Timeout vai para SLEEP, não READY
+         * Timeout vai para SLEEP, não READY
          */
         public static void handleMissionTimeout(RoverContext ctx) throws IOException {
-            System.out.println("[Rover " + ctx.getRoverId() + "] ⏱️ Timeout - sem missões disponíveis");
+            System.out.println("[Rover " + ctx.getRoverId() + "] Timeout - sem missões disponíveis");
             
             Coord currentPos = ctx.getTelemetryState().getPosition();
             
@@ -244,15 +244,15 @@ public class RoverHandlers {
             if (!ctx.getTelemetryState().isAtChargingBase()) {
                 Coord nearestStation = ctx.getTelemetryState().findNearestChargingStation();
                 System.out.println("[Rover " + ctx.getRoverId() + 
-                                 "] 🏠 Indo para estação de recarga...");
+                                 "] Indo para estação de recarga...");
                 travelToLocation(ctx, currentPos, nearestStation);
                 ctx.setPosition(nearestStation);
             } else {
                 System.out.println("[Rover " + ctx.getRoverId() + 
-                                 "] ✓ Já estou numa estação de recarga");
+                                 "] Já está numa estação de recarga");
             }
             
-            // ✅ Entrar em modo SLEEP (não READY)
+            // Entrar em modo SLEEP (não READY)
             ctx.setStatus(RoverStatus.STATUS_SLEEP);
             ctx.updateTelemetryState(
                 ctx.getTelemetryState().getPosition(), 
@@ -264,7 +264,7 @@ public class RoverHandlers {
             
             ctx.setWaitingForMission(false);
             System.out.println("[Rover " + ctx.getRoverId() + 
-                             "] 💤 Entrando em modo SLEEP (consumo 50W)...");
+                             "] Entrando em modo SLEEP...");
         }
 
         /**
@@ -312,7 +312,7 @@ public class RoverHandlers {
                 int progressPercent = (int)(progress * 100);
                 if (progressPercent % Config.PROGRESS_LOG_INTERVAL == 0 && 
                     progressPercent != lastLoggedPercent) {
-                    System.out.printf("[Rover %d] 📍 (%.0f, %.0f) - %d%% concluído (Bateria: %.1f%%)%n",
+                    System.out.printf("[Rover %d] Pos: (%.0f, %.0f) - %d%% concluído (Bateria: %.1f%%)%n",
                             ctx.getRoverId(), currentPos.x, currentPos.y, 
                             progressPercent, currentBattery);
                     lastLoggedPercent = progressPercent;
@@ -330,7 +330,7 @@ public class RoverHandlers {
             ctx.updateTelemetryState(end, RoverStatus.STATUS_READY,
                                     ctx.getTelemetryState().getBattery(), 0.0f, false);
 
-            System.out.printf("\n[Rover %d] ✓ Chegou ao destino (%.0f, %.0f) - Bateria: %.1f%%%n\n",
+            System.out.printf("\n[Rover %d] Chegou ao destino (%.0f, %.0f) - Bateria: %.1f%%%n\n",
                     ctx.getRoverId(), end.x, end.y, ctx.getTelemetryState().getBattery());
         }
 
@@ -350,7 +350,7 @@ public class RoverHandlers {
                 travelToLocation(ctx, startPos, targetPos);
                 ctx.setPosition(targetPos);
             } else {
-                System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Já estou no local da missão!");
+                System.out.println("[Rover " + ctx.getRoverId() + "] Já estou no local da missão!");
             }
 
             System.out.println("[Rover " + ctx.getRoverId() + "] Executando missão " + missionId + "...");
@@ -394,7 +394,7 @@ public class RoverHandlers {
                 try {
                     sent = ctx.sendComplete(missionId, finalSummary);
                     if (sent) {
-                        System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Missão " + missionId + " concluída!");
+                        System.out.println("[Rover " + ctx.getRoverId() + "] Missão " + missionId + " concluída.");
                         
                     
                         // voltar para READY e atualizar telemetria
@@ -420,11 +420,11 @@ public class RoverHandlers {
 
             if (!sent) {
                 System.out.println("[Rover " + ctx.getRoverId() + 
-                                 "] ⚠️ Não conseguiu confirmar conclusão da missão " + missionId);
+                                 "] Não conseguiu confirmar conclusão da missão " + missionId);
             }
         }
 
-        // ========== MÉTODOS AUXILIARES ==========
+        // ========== Métodos Auxiliares ==========
 
         private String generateProgressSummary(AssignMissionPayload assign, int percent, 
                                               RoverContext ctx) {
@@ -434,7 +434,7 @@ public class RoverHandlers {
                     int photoCount = params != null ? params.photoCount : 5;
                     int photosTaken = (photoCount * percent) / 100;
                     
-                    if (percent == 0) return "Posicionando câmera e ajustando lentes...";
+                    if (percent == 0) return "Posicionando cãmara e ajustando lentes...";
                     else if (percent < 25) return String.format("Capturando imagens... %d/%d fotos", 
                                                                 photosTaken, photoCount);
                     else if (percent < 50) return String.format("Processando imagens... %d/%d completas", 
@@ -442,17 +442,17 @@ public class RoverHandlers {
                     else if (percent < 75) return String.format("Analisando qualidade... %d/%d verificadas", 
                                                                 photosTaken, photoCount);
                     else if (percent < 100) return String.format("Comprimindo dados... %d%%", percent);
-                    else return String.format("Captura concluída! %d imagens armazenadas", photoCount);
+                    else return String.format("Captura concluída. %d imagens armazenadas", photoCount);
                 }
                 
                 case TASK_MAP_ZONE -> {
                     if (percent == 0) return "Iniciando mapeamento da zona...";
-                    else if (percent < 20) return String.format("Escaneando terreno... %d%%", percent);
+                    else if (percent < 20) return String.format("Scaneando terreno... %d%%", percent);
                     else if (percent < 40) return String.format("Identificando características... %d%%", percent);
                     else if (percent < 60) return String.format("Gerando modelo topográfico... %d%%", percent);
                     else if (percent < 80) return String.format("Processando dados de elevação... %d%%", percent);
                     else if (percent < 100) return String.format("Finalizando mapeamento... %d%%", percent);
-                    else return "Mapeamento completo! Mapa 3D gerado";
+                    else return "Mapeamento completo. Mapa 3D gerado";
                 }
                 
                 case TASK_COLLECT_SAMPLE -> {
@@ -462,7 +462,7 @@ public class RoverHandlers {
                     
                     if (percent == 0) return "Preparando equipamento de perfuração...";
                     else if (percent < 20) return "Analisando solo...";
-                    else if (percent < 40) return String.format("Perfurando... amostra %d/%d", 
+                    else if (percent < 40) return String.format("Perfurando amostra... %d/%d", 
                                                                 Math.min(samplesCollected + 1, sampleCount), 
                                                                 sampleCount);
                     else if (percent < 60) return String.format("Extraindo amostras... %d/%d", 
@@ -470,7 +470,7 @@ public class RoverHandlers {
                     else if (percent < 80) return String.format("Armazenando amostras... %d/%d", 
                                                                 samplesCollected, sampleCount);
                     else if (percent < 100) return String.format("Análise preliminar... %d%%", percent);
-                    else return String.format("Coleta finalizada! %d amostras catalogadas", sampleCount);
+                    else return String.format("Coleta finalizada. %d amostras catalogadas", sampleCount);
                 }
                 
                 default -> {

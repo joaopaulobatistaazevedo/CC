@@ -89,10 +89,10 @@ public class UdpTransport implements Transport {
      */
     private Payload createPayloadInstance(byte[] data) throws IOException {
         if (data.length < 4) {
-            throw new IOException("Data too short to determine message type");
+            throw new IOException("Comprimento de dados insuficiente");
         }
 
-        // Read message type from first 4 bytes (as int)
+        // Ler tipo de mensagem (primeiros 4 bytes)
         int typeOrdinal = ((data[0] & 0xFF) << 24) |
                          ((data[1] & 0xFF) << 16) |
                          ((data[2] & 0xFF) << 8) |

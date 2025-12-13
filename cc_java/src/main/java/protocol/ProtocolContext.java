@@ -26,13 +26,13 @@ public class ProtocolContext {
     private final int maxRetries;
     private int nextSeq;
 
-    // Fila de mensagens para o loop principal (NÃO inclui ACKs)
+    // Fila de mensagens para o loop principal (não inclui ACKs)
     private final BlockingQueue<ReceivedMessage> messageQueue;
     
     // ACKs pendentes: chave "TIPO-seq" -> fila para entregar o ACK
     private final Map<String, BlockingQueue<Boolean>> pendingAcks;
     
-    // Thread de receção dedicada
+    // Thread de receção
     private final Thread receiverThread;
     private volatile boolean running;
 
@@ -52,16 +52,16 @@ public class ProtocolContext {
     }
 
     /**
-     * Thread dedicada para receber TODAS as mensagens e distribuir
+     * Thread dedicada para receber todas as mensagens e distribuir
      */
     private void receiveLoop() {
-        System.out.println("[Protocol] Receiver thread iniciada");
+        System.out.println("[Protocolo] Receiver thread iniciada");
         while (running) {
             try {
                 ReceivedMessage received = transport.receive(500);
                 if (received == null) continue;
     
-                System.out.println("[Protocol] 📨 Recebido: " + received.message. type + 
+                System.out.println("[Protocolo] Recebido: " + received.message. type + 
                                  " de " + received.sender);
     
                 if (received. message.type == MessageType.MSG_ACK) {
@@ -75,12 +75,12 @@ public class ProtocolContext {
                         System.out.println("[Protocol] ✓ ACK entregue para " + key);
                     }
                 } else if (received.message. type == MessageType. MSG_ASSIGN_MISSION) {
-                    // message ASSIGN_MISSION = ACK implícito para REQUEST_MISSION
-                    String key = "MSG_REQUEST_MISSION-" + 1;  // seq do request
+                    // mensagem ASSIGN_MISSION recebe ACK implícito para REQUEST_MISSION
+                    String key = "MSG_REQUEST_MISSION-" + 1;  // seq do pedido
                     BlockingQueue<Boolean> ackQueue = pendingAcks.get(key);
                     if (ackQueue != null) {
                         ackQueue.offer(true);
-                        System.out.println("[Protocol] ✓ ACK implícito (ASSIGN_MISSION recebido)");
+                        System.out.println("[Protocolo] ACK implícito (ASSIGN_MISSION recebido)");
                     }
                     // Também coloca na fila para processar
                     messageQueue.offer(received);
@@ -130,7 +130,7 @@ public class ProtocolContext {
                 MessageType.MSG_ACK, roverId, seqToSend, ackPayload);
 
         transport.send(ackMsg, sender);
-        System.out.printf("[Protocol] ACK enviado (refType=%s, refId=%d)%n",
+        System.out.printf("[Protocolo] ACK enviado (refType=%s, refId=%d)%n",
                 ackPayload. refType, ackPayload.refId);
     }
 
@@ -157,10 +157,10 @@ public class ProtocolContext {
             // Tentar enviar, mas continuar mesmo se falhar
             try {
                 transport. send(msg, dest);
-                System.out.printf("[Protocol] Enviando %s (seq=%d), tentativa %d/%d%n",
+                System.out.printf("[Protocolo] Enviando %s (seq=%d), tentativa %d/%d%n",
                 msg.type, msg.seq, retries, maxRetries);
             } catch (IOException e) {
-                System.err. printf("[Protocol] Erro no envio (tentativa %d/%d): %s%n", 
+                System.err. printf("[Protocolo] Erro no envio (tentativa %d/%d): %s%n", 
                 retries, maxRetries, e.getMessage());
 
                 // Esperar um pouco antes de tentar novamente
@@ -170,7 +170,7 @@ public class ProtocolContext {
                     Thread.currentThread().interrupt();
                     break;
                 }
-                continue;  // ← Continua para a próxima tentativa
+                continue;  // Continua para a próxima tentativa
             }
 
             // Esperar ACK na fila
@@ -178,7 +178,7 @@ public class ProtocolContext {
                 Boolean ackReceived = ackQueue.poll(ackTimeoutMs, TimeUnit.MILLISECONDS);
 
                 if (ackReceived != null && ackReceived) {
-                    System.out.println("[Protocol] ✓ ACK recebido");
+                    System.out.println("[Protocolo] ACK recebido");
                     return true;
                 }
             } catch (InterruptedException e) {
@@ -187,11 +187,11 @@ public class ProtocolContext {
             }
 
             if (retries < maxRetries) {
-                System.out. printf("[Protocol] Timeout, reenvio %d/%d%n", retries + 1, maxRetries);
+                System.out. printf("[Protocolo] Timeout, reenvio %d/%d%n", retries + 1, maxRetries);
             }
         }
 
-        System.out. printf("[Protocol] FALHA: ACK não recebido após %d tentativas%n", maxRetries);
+        System.out. printf("[Protocolo] Falha: ACK não recebido após %d tentativas%n", maxRetries);
         return false;
 
         } finally {
@@ -208,6 +208,6 @@ public class ProtocolContext {
             Thread.currentThread().interrupt();
         }
         transport. close();
-        System.out.println("[Protocol] Fechado");
+        System.out.println("[Protocolo] Fechado");
     }
 }

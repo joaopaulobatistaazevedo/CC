@@ -19,8 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import common.Config;
 
 /**
- * Servidor TCP genérico com framing [int length][length bytes].
- * Thread-Safe com shutdown correto.
+ * Servidor TCP com framing [int length][length bytes].
  */
 public class TCPServer {
 
@@ -81,7 +80,7 @@ public class TCPServer {
         acceptThread.setDaemon(true);
         acceptThread.start();
 
-        System.out.println("[TCPServer] Started on port " + port);
+        System.out.println("[TCPServer] Iniciado na porta: " + port);
     }
 
     private void acceptConnections() {
@@ -97,8 +96,8 @@ public class TCPServer {
                 ClientConnection conn = new ClientConnection(connectionId, clientSocket);
                 connections.put(connectionId, conn);
 
-                System.out.println("[TCPServer] New connection " + connectionId +
-                        " from " + conn.address);
+                System.out.println("[TCPServer] Nova conexão " + connectionId +
+                        " de " + conn.address);
 
                 handler.onConnectionOpened(connectionId, conn.address);
 
@@ -108,7 +107,7 @@ public class TCPServer {
                 // timeout normal
             } catch (IOException e) {
                 if (running) {
-                    System.err.println("[TCPServer] Error accepting connection: " + e.getMessage());
+                    System.err.println("[TCPServer] Erro a aceitar conexão: " + e.getMessage());
                 }
             }
         }
@@ -121,7 +120,7 @@ public class TCPServer {
                     int length = conn.input.readInt();
 
                     if (length <= 0 || length > Config.TCP_MAX_MESSAGE_SIZE) {
-                        System.err.println("[TCPServer] Invalid message length from connection "
+                        System.err.println("[TCPServer] Tamanho de mensagem inválido na conexão "
                                 + conn.id + ": " + length);
                         break;
                     }
@@ -134,7 +133,7 @@ public class TCPServer {
                 } catch (SocketTimeoutException e) {
                     continue;
                 } catch (IOException e) {
-                    System.err.println("[TCPServer] IO error on connection " +
+                    System.err.println("[TCPServer] Erro de IO na conexão " +
                             conn.id + ": " + e.getMessage());
                     break;
                 }
@@ -147,7 +146,7 @@ public class TCPServer {
     public void send(int connectionId, byte[] data) throws IOException {
         ClientConnection conn = connections.get(connectionId);
         if (conn == null || !conn.active) {
-            throw new IOException("Connection " + connectionId + " is not active");
+            throw new IOException("Conexão " + connectionId + " não está ativa");
         }
 
         synchronized (conn.output) {
@@ -162,12 +161,12 @@ public class TCPServer {
         if (conn != null) {
             conn.close();
             handler.onConnectionClosed(connectionId, conn.address);
-            System.out.println("[TCPServer] Connection " + connectionId + " closed");
+            System.out.println("[TCPServer] Conexão " + connectionId + " fechada");
         }
     }
 
     /**
-     * Shutdown thread-safe - copia lista antes de iterar
+     * Shutdown - copia lista antes de iterar
      */
     public void shutdown() {
         running = false;
@@ -181,9 +180,9 @@ public class TCPServer {
         if (serverSocket != null && !serverSocket.isClosed()) {
             try {
                 serverSocket.close();
-                System.out.println("[TCPServer] Server socket closed");
+                System.out.println("[TCPServer] Server socket fechada");
             } catch (IOException e) {
-                System.err.println("[TCPServer] Error closing server: " + e.getMessage());
+                System.err.println("[TCPServer] Erro ao fechar servidor: " + e.getMessage());
             }
         }
 

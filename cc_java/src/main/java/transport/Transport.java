@@ -8,7 +8,6 @@ import common.payloads.Payload;
 
 /**
  * Abstração da camada de transporte
- * Equivalente ao transport.h/c em C
  */
 public interface Transport {
     /**

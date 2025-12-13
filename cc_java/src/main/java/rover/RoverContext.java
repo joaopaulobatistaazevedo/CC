@@ -42,7 +42,7 @@ public class RoverContext {
     private final AtomicInteger lastSeqFromServer;
     private final AtomicInteger lastSeqSent;
 
-    // Controle de timeout thread-safe
+    // Controle de timeout
     private final AtomicReference<Long> missionRequestTime;
 
     public RoverContext(int roverId, int roverPort, List<RoverCapability> capabilitiesArray, int capCount,
@@ -70,7 +70,7 @@ public class RoverContext {
     // Endereço UDP para mensagens
     this.mothershipAddr = new InetSocketAddress(mothershipIp, mothershipPort);
     
-    //  CORREÇÃO: Endereço TCP separado para telemetria
+    // Endereço TCP para telemetria
     InetSocketAddress telemetryAddr = new InetSocketAddress(mothershipIp, Config.MOTHERSHIP_TCP_PORT);
     ProtocoloTSClient protoTS = new ProtocoloTSClient(roverId, telemetryAddr);
     
@@ -104,7 +104,7 @@ public class RoverContext {
         return telemetryState.getStatus();
     }
 
-    // Métodos thread-safe para controle de timeout
+    // Métodos para controle de timeout
     public void setWaitingForMission(boolean waiting) {
         if (waiting) {
             missionRequestTime.set(System.currentTimeMillis());
@@ -211,7 +211,7 @@ public class RoverContext {
         }
         System. out.println();
     
-        //  TENTAR VÁRIAS VEZES, NÃO DESISTIR
+        // Tentativas de registo
         int registerAttempts = 0;
         int maxRegisterAttempts = 3;
         boolean registered = false;
@@ -233,7 +233,7 @@ public class RoverContext {
             }
         }
     
-        //  CONTINUAR A ESCUTAR MESMO SE FALHOU O REGISTO
+        // Continua a escutar mesmo se falhar o registo
         // (a Nave-Mãe pode ter recebido o pedido mesmo sem ACK)
         System.out.println("[Rover " + roverId + "] Aguardando missões...\n");
         setWaitingForMission(true);
@@ -262,12 +262,12 @@ public class RoverContext {
                             ", seq=" + received.message.seq + 
                             ", esperado > " + currentSeq + ")");
                     sendAck(received.message.seq); // Envia ACK mesmo para duplicadas
-                    continue; // ← IGNORA a duplicada
+                    continue; // ignora a duplicada
                 }
                 lastSeqFromServer.set(received.message.seq);
             }
         
-            // Processar mensagem (só chega aqui se NÃO for duplicada)
+            // Processar mensagem (só chega aqui se não for duplicada)
             MessageHandler<? extends Payload> handler = handlers.get(received.message.type);
             if (handler != null) {
                 try {

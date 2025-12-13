@@ -3,7 +3,7 @@ package protocol;
 import common.payloads.TelemetryPayload;
 
 /**
- * Funções de ajuda para o protocolo de Telemetria (TS).
+ * Funções de ajuda para o protocolo de Telemetria.
  */
 public final class ProtocoloTSServer {
 

@@ -9,7 +9,7 @@ import java.net.Socket;
 import common.Config;
 
 /**
- * TCP Client de baixo nível: conecta e envia byte[] com framing [len][data].
+ * Gestão do transporte TCP de cliente, conecta e envia byte[] com framing [len][data].
  */
 public class TCPClient {
 

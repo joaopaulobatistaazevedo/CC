@@ -81,22 +81,22 @@ public class TelemetryManager implements TCPServer.MessageHandler {
             TelemetryPayload payload = ProtocoloTSServer.decodeTelemetry(data);
             roverManager.updateTelemetry(roverId, payload);
         } catch (Exception e) {
-            System.err.println("[TelemetryManager] Failed to decode telemetry from rover "
-                    + roverId + " on connection " + connectionId + ": " + e.getMessage());
+            System.err.println("[TelemetryManager] Falha ao processar telemetria do rover "
+                    + roverId + " na conexão " + connectionId + ": " + e.getMessage());
         }
     }
 
     @Override
     public void onConnectionClosed(int connectionId, InetSocketAddress address) {
-        System.out.println("Connection closed, removing connectionID: " + connectionId);
+        System.out.println("Conexão fechada, encerrando: " + connectionId);
         Integer roverId = connectionToRover.remove(connectionId);
         if (roverId != null) {
             roverManager.setDisconnected(roverId);
             System.out.println("[TelemetryManager] Rover " + roverId +
-                    " disconnected (connection " + connectionId + ")");
+                    " desconectado " + connectionId + ")");
         } else {
-            System.out.println("[TelemetryManager] Unbound connection " +
-                    connectionId + " closed (" + address + ")");
+            System.out.println("[TelemetryManager] Conexão " +
+                    connectionId + " fechada (" + address + ")");
         }
     }
 
@@ -105,7 +105,7 @@ public class TelemetryManager implements TCPServer.MessageHandler {
     // ===========================================================
 
     public void shutdown() {
-        System.out.println("[TelemetryManager] Shutting down telemetry subsystem...");
+        System.out.println("[TelemetryManager] Desligando subsistema de telemetria...");
         server.shutdown();
         connectionToRover.clear();
     }
