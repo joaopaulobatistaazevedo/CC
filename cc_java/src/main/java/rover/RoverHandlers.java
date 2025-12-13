@@ -24,13 +24,13 @@ public class RoverHandlers {
         public void handle(RoverContext ctx, Message<AssignMissionPayload> msg) throws IOException {
             AssignMissionPayload assign = msg.payload;
             if (assign == null) {
-                System.err.println("[Rover " + ctx.getRoverId() + "] ERRO: Payload vazio");
+                System.err.println("[Rover " + ctx.getRoverId() + "] Erro: Payload vazio");
                 return;
             }
 
             // Acordar se estava em SLEEP
             if (ctx.getStatus() == RoverStatus.STATUS_SLEEP) {
-                System.out.println("[Rover " + ctx.getRoverId() + "] ⏰ Acordando de modo SLEEP...");
+                System.out.println("[Rover " + ctx.getRoverId() + "] Acordando de modo SLEEP...");
                 ctx.setStatus(RoverStatus.STATUS_READY);
                 ctx.updateTelemetryState(
                     ctx.getTelemetryState().getPosition(), 
@@ -101,11 +101,11 @@ public class RoverHandlers {
                                 missionLocation, assign.durationSeconds)) {
                             
                             System.out.println("[Rover " + ctx.getRoverId() + 
-                                             "] Bateria OK! Iniciando missão " + missionId);
+                                             "] Bateria OK. Iniciando missão " + missionId);
                             executeMission(ctx, missionId, missionPayload);
                         } else {
                             System.err.println("[Rover " + ctx.getRoverId() + 
-                                              "] ERRO: Mesmo após recarga, bateria insuficiente!");
+                                              "] Erro: Mesmo após recarga, bateria insuficiente!");
                         }
                         
                     } catch (IOException e) {
@@ -177,7 +177,7 @@ public class RoverHandlers {
             Coord nearestStation = ctx.getTelemetryState().findNearestChargingStation();
         
             System.out.println("\n[Rover " + ctx.getRoverId() + "] ╔═══════════════════════════════════╗");
-            System.out.println("[Rover " + ctx.getRoverId() + "] 🔋 MODO DE RECARGA ATIVADO");
+            System.out.println("[Rover " + ctx.getRoverId() + "] MODO DE RECARGA ATIVADO");
             System.out.printf("[Rover %d] Bateria atual: %.1f%%%n", 
                              ctx.getRoverId(), ctx.getTelemetryState().getBattery());
             System.out.printf("[Rover %d] Estação escolhida: (%.0f, %.0f)%n", 
@@ -186,15 +186,15 @@ public class RoverHandlers {
         
             // Viajar para base se necessário
             if (!ctx.getTelemetryState().isAtChargingBase()) {
-                System.out.println("[Rover " + ctx.getRoverId() + "] 🏠 Retornando à base de recarga...");
+                System.out.println("[Rover " + ctx.getRoverId() + "] Retornando à base de recarga...");
                 travelToLocation(ctx, currentPos, nearestStation);
                 ctx.setPosition(nearestStation);
             } else {
-                System.out.println("[Rover " + ctx.getRoverId() + "] ✓ Já estou na base de recarga");
+                System.out.println("[Rover " + ctx.getRoverId() + "] Já estou na base de recarga");
             }
         
             // Recarregar até 100% (tick() faz a recarga automática)
-            System.out.println("[Rover " + ctx.getRoverId() + "] 🔌 Conectado à base. Iniciando recarga...");
+            System.out.println("[Rover " + ctx.getRoverId() + "] Conectado à base. Iniciando recarga...");
             ctx.setStatus(RoverStatus.STATUS_RECHARGING);
         
             int lastLoggedPercent = -1;
@@ -210,7 +210,7 @@ public class RoverHandlers {
                     // Log a cada 10%
                     int currentPercent = (int)(battery / 10) * 10;
                     if (currentPercent != lastLoggedPercent) {
-                        System.out.printf("[Rover %d] 🔋 Recarregando... %.1f%%%n", 
+                        System.out.printf("[Rover %d] Recarregando... %.1f%%%n", 
                                         ctx.getRoverId(), battery);
                         lastLoggedPercent = currentPercent;
                     }
@@ -229,7 +229,6 @@ public class RoverHandlers {
                                    100.0f, 0.0f, false);
             
             System.out.println("[Rover " + ctx.getRoverId() + "] Entrando em modo SLEEP");
-            System.out.println("[Rover " + ctx.getRoverId() + "] ╚═══════════════════════════════════╝\n");
         }
 
         /**

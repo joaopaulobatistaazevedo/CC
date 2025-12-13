@@ -251,7 +251,7 @@ public class MissionManager {
                     seq,
                     payload);
 
-            System.out.println("[Nave-Mãe] 🎯 Atribuindo missão " + mission.payload.missionId +
+            System.out.println("[Nave-Mãe] Atribuindo missão " + mission.payload.missionId +
                     " (PRIORIDADE " + payload.priority + ") ao Rover " + rover.id);
 
             if (protocol.reliableSend(msg, rover.getAddress(), true)) {

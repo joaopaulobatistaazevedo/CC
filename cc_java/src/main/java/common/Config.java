@@ -76,25 +76,25 @@ public final class Config {
     // ==================== TELEMETRIA - BATERIA ====================
     
     /** Bateria inicial (%) */
-    public static final float BATTERY_INITIAL = 100.0f;
+    public static final float BATTERY_INITIAL = 20.0f;
     
     /** Capacidade da bateria (Watt-hours) */
     public static final float BATTERY_CAPACITY_WH = 1000.0f;
     
     /** Taxa de recarga (% por hora) */
-    public static final float BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR = 25.0f;
+    public static final float BATTERY_RECHARGE_RATE_PERCENT_PER_HOUR = 25000.0f;
     
     /** Consumo em idle (Watts) */
-    public static final float CONSUMPTION_IDLE_MIN = 60.0f;
-    public static final float CONSUMPTION_IDLE_MAX = 80.0f;
+    public static final float CONSUMPTION_IDLE_MIN = 6000.0f;
+    public static final float CONSUMPTION_IDLE_MAX = 8000.0f;
     
     /** Consumo em missão (Watts) */
-    public static final float CONSUMPTION_MISSION_MIN = 90.0f;
-    public static final float CONSUMPTION_MISSION_MAX = 110.0f;
+    public static final float CONSUMPTION_MISSION_MIN = 9000.0f;
+    public static final float CONSUMPTION_MISSION_MAX = 11000.0f;
     
     /** Consumo em movimento (Watts) */
-    public static final float CONSUMPTION_MOVING_MIN = 100.0f;
-    public static final float CONSUMPTION_MOVING_MAX = 120.0f;
+    public static final float CONSUMPTION_MOVING_MIN = 10000.0f;
+    public static final float CONSUMPTION_MOVING_MAX = 12000.0f;
     
     // ==================== TELEMETRIA - TEMPERATURA ====================
     
