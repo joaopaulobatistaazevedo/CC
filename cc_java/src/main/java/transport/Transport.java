@@ -3,7 +3,7 @@ package transport;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 
-import common.MessageFormat.Message;
+import common.message.Message;
 import common.payloads.Payload;
 
 /**

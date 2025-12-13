@@ -17,7 +17,7 @@ public class CaptureParams implements MissionParams {
 
     @Override
     public byte[] serialize() {
-        byte[] data = new byte[8];   // 4 bytes int + 4 bytes float
+        byte[] data = new byte[8];
         writeInt(photoCount, data, 0);
         writeInt(resolution, data, 4);
         return data;

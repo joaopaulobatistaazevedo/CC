@@ -113,7 +113,7 @@ public class ObservationAPI {
                 json.append("\"currentMissionId\":").append(missionId).append(",");
                 
                 json.append("\"capabilities\":[");
-                List<common.MessageFormat.RoverCapability> caps = rover.getCapabilities();
+                List<common.message.RoverCapability> caps = rover.getCapabilities();
                 for (int j = 0; j < caps.size(); j++) {
                     if (j > 0) json.append(",");
                     json.append("\"").append(caps.get(j).name()).append("\"");

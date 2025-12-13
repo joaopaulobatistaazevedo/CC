@@ -1,7 +1,10 @@
 package common.payloads;
 
-import common.MessageFormat.MessageType;
+import common.message.MessageType;
 
+/**
+ * Payload de reconhecimento de mensagem (ACK).
+ */
 public class AckPayload implements Payload {
     public int missionId=-1;
     public int refId;
@@ -18,7 +21,7 @@ public class AckPayload implements Payload {
 
     @Override
     public byte[] serialize() {
-        byte[] data = new byte[9];  // 4 + 1 + 4
+        byte[] data = new byte[9];
         int p = 0;
         writeInt(missionId, data, p);
         p += 4;
@@ -26,7 +29,6 @@ public class AckPayload implements Payload {
         writeInt(refId, data, p);
         return data;
     }
-
 
     @Override
     public void deserialize(byte[] data) {

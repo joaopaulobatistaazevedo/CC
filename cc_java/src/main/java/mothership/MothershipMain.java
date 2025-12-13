@@ -3,7 +3,7 @@ package mothership;
 import java.io.IOException;
 
 import common.Config;
-import common.MessageFormat.MessageType;
+import common.message.MessageType;
 import mothership.MothershipHandlers.CompleteHandler;
 import mothership.MothershipHandlers.ProgressHandler;
 import mothership.MothershipHandlers.RequestMissionHandler;

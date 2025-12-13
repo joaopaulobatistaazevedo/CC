@@ -2,7 +2,7 @@ package common.payloads;
 
 import java.nio.charset.StandardCharsets;
 
-import common.MessageFormat.RoverStatus;
+import common.message.RoverStatus;
 
 public class MissionProgressPayload implements Payload {
     public int missionId;

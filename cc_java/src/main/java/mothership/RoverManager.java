@@ -8,8 +8,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import common.Config;
-import common.MessageFormat.MissionTask;
-import common.MessageFormat.RoverCapability;
+import common.message.MissionTask;
+import common.message.RoverCapability;
 import common.payloads.TelemetryPayload;
 
 /**

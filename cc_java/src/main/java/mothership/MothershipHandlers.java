@@ -5,8 +5,8 @@ import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.List;
 
-import common.MessageFormat.Message;
-import common.MessageFormat.RoverCapability;
+import common.message.Message;
+import common.message.RoverCapability;
 import common.payloads.MissionCompletePayload;
 import common.payloads.MissionProgressPayload;
 import common.payloads.RequestMissionPayload;

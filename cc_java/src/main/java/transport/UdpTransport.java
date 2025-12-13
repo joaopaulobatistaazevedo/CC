@@ -7,8 +7,8 @@ import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
 
 import common.Config;
-import common.MessageFormat;
-import common.MessageFormat.Message;
+import common.message.MessageType;
+import common.message.Message;
 import common.payloads.AckPayload;
 import common.payloads.AssignMissionPayload;
 import common.payloads.HeartbeatPayload;
@@ -98,11 +98,11 @@ public class UdpTransport implements Transport {
                          ((data[2] & 0xFF) << 8) |
                          ((data[3] & 0xFF));
 
-        if (typeOrdinal < 0 || typeOrdinal >= MessageFormat.MessageType.values().length) {
+        if (typeOrdinal < 0 || typeOrdinal >= MessageType.values().length) {
             throw new IOException("Tipo inválido: " + typeOrdinal);
         }
 
-        MessageFormat.MessageType type = MessageFormat.MessageType.fromCode(typeOrdinal);
+        MessageType type = MessageType.fromCode(typeOrdinal);
 
         return switch (type) {
             case MSG_ACK -> new AckPayload();

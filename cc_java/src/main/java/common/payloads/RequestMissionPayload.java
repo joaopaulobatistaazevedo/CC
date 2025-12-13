@@ -3,8 +3,8 @@ package common.payloads;
 import java.util.ArrayList;
 import java.util.List;
 
-import common.MessageFormat.RoverCapability;
-import common.MessageFormat.RoverStatus;
+import common.message.RoverCapability;
+import common.message.RoverStatus;
 
 public class RequestMissionPayload implements Payload {
     public RoverStatus status;

@@ -3,7 +3,7 @@ package rover;
 import java.util.Random;
 
 import common.Config;
-import common.MessageFormat.RoverStatus;
+import common.message.RoverStatus;
 import common.locations.Coord;
 import common.payloads.TelemetryPayload;
 
@@ -68,7 +68,7 @@ public class TelemetryState {
         return battery;
     }
        
-    public synchronized common.MessageFormat.RoverStatus getStatus() {
+    public synchronized common.message.RoverStatus getStatus() {
         return status;
     }
 
