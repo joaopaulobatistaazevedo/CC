@@ -2,6 +2,9 @@ package common.payloads;
 
 import java.nio.charset.StandardCharsets;
 
+/**
+ * Payload de sumário final de missão.
+ */
 public class MissionCompletePayload implements Payload {
     public int missionId;
     public int result; // 0=SUCCESS, 1=FAIL
@@ -38,12 +41,8 @@ public class MissionCompletePayload implements Payload {
         writeInt(result, data, p);
         p += 4;
 
-        // summary truncated/padded to MAX_SUMMARY
+        // summary truncado/padded to MAX_SUMMARY
         System.arraycopy(summaryBytes, 0, data, p, len);
-
-        // padding already zero because byte[] defaults to zeros
-        // but if you want explicitly:
-        // Arrays.fill(data, p + len, p + MAX_SUMMARY, (byte)0);
 
         return data;
     }
@@ -66,7 +65,7 @@ public class MissionCompletePayload implements Payload {
         System.arraycopy(data, p, summaryBytes, 0, MAX_SUMMARY);
         p += MAX_SUMMARY;
 
-        // find null terminator or end
+        // encontrar fim tendo em conta padding
         int len = 0;
         while (len < MAX_SUMMARY && summaryBytes[len] != 0) {
             len++;

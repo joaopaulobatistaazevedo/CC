@@ -15,7 +15,7 @@ import transport.Transport;
 import transport.UdpTransport;
 
 /**
- * Contexto principal da Nave-Mãe (Thread-Safe)
+ * Contexto principal da Nave-Mãe
  */
 public class MothershipContext {
 
@@ -73,7 +73,7 @@ public class MothershipContext {
                 int roverId = received.message.roverId;
                 RoverInfo rover = roverManager.findRover(roverId);
             
-                // ========== DEBUG: VER O QUE ESTÁ A ACONTECER ==========
+                // Debug
                 System.out.println("\n[DEBUG] ═════════════════════════════════");
                 System.out.println("[DEBUG] Mensagem recebida:");
                 System.out.println("[DEBUG]   Tipo: " + received.message.type);
@@ -106,15 +106,15 @@ public class MothershipContext {
                         System.out.println("[DEBUG] LastSeq DEPOIS: " + rover.getLastSeqFromRover());
                         
                         if (!isNew) {
-                            System.out.println("⚠️⚠️⚠️ [Nave-Mãe] DUPLICADA DETECTADA E IGNORADA! Rover " +
+                            System.out.println("[Nave-Mãe] Duplicada detetada e ignorada: Rover " +
                                     roverId + " (tipo=" + received.message.type + 
-                                    ", seq=" + received.message.seq + ") ⚠️⚠️⚠️");
+                                    ", seq=" + received.message.seq + ")");
                             int seq = rover.incrementLastSeqSent();
                             protocol.sendAckForMessage(received.message, received.sender, roverId, seq);
-                            continue;  // ← DEVE PARAR AQUI!
+                            continue; // parar aqui, ignorar duplicado
                         }
                         
-                        System.out.println("[DEBUG] ✅ Mensagem NOVA - vai processar");
+                        System.out.println("[DEBUG] Mensagem nova - vai processar");
                         int seq = rover.incrementLastSeqSent();
                         protocol.sendAckForMessage(received.message, received.sender, roverId, seq);
                     } else {
@@ -122,7 +122,7 @@ public class MothershipContext {
                     }
                 }
             
-                // Processar mensagem (só chega aqui se NÃO for duplicada)
+                // Processar mensagem (só chega aqui se não for duplicada)
                 MessageHandler<? extends Payload> handler = handlers.get(received.message.type);
                 if (handler != null) {
                     try {

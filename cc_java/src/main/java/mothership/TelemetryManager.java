@@ -12,16 +12,9 @@ import protocol.ProtocoloTSServer;
 import transport.TCPServer;
 
 /**
- * Camada de aplicação/protocolo para telemetria.
- *
- * - Usa TCPServer como transporte genérico
- * - Handshake: primeira mensagem de cada ligação = int roverId (4 bytes)
- * - Associa connectionId -> roverId
- * - Decode TelemetryPayload e atualiza RoverManager
+ * Gestor da telemetria recebida via TCP para a Nave-Mãe
  */
 public class TelemetryManager implements TCPServer.MessageHandler {
-    // onMessageReceived atribui o data do pacote para a telemetria correspondente
-    // através de RoverManager
     private final RoverManager roverManager;
     private final TCPServer server;
 
@@ -36,10 +29,8 @@ public class TelemetryManager implements TCPServer.MessageHandler {
         System.out.println("[TelemetryManager] Listening for telemetry on port " + port);
     }
 
+    // Callbacks do TCPServer
     // ===========================================================
-    //  Callbacks do TCPServer.MessageHandler
-    // ===========================================================
-
     @Override
     public void onConnectionOpened(int connectionId, InetSocketAddress address) {
         System.out.println("[TelemetryManager] New TCP connection " +
@@ -47,28 +38,32 @@ public class TelemetryManager implements TCPServer.MessageHandler {
         // Ainda não sabemos o roverId desta connection.
     }
 
+    // onMessageReceived atribui os dados do pacote para a telemetria correspondente
+    // através de RoverManager
     @Override
     public void onMessageReceived(int connectionId, byte[] data, InetSocketAddress address) {
         Integer roverId = connectionToRover.get(connectionId);
 
         if (roverId == null) {
-            // PRIMEIRA mensagem: handshake com roverId (4 bytes)
+            // Primeira mensagem: handshake com roverId (4 bytes)
             if (data.length != 4) {
-                System.err.println("[TelemetryManager] Invalid handshake on connection " +
-                        connectionId + " from " + address + " (expected 4 bytes, got " + data.length + ")");
+                System.err.println("[TelemetryManager] Handshake inválido na conexão " +
+                        connectionId + " do endereço " + address);
                 server.closeConnection(connectionId);
                 return;
             }
 
-            ByteBuffer bb = ByteBuffer.wrap(data);
-            int id = bb.getInt();
+            int id = ((data[0]   & 0xFF) << 24) |
+                     ((data[1] & 0xFF) << 16) |
+                     ((data[2] & 0xFF) << 8)  |
+                     ((data[3] & 0xFF));
 
             RoverInfo info = roverManager.findRover(id);
             if (info == null) { 
                 System.out.println("[TelemetryManager] Rover " + id + 
                 " conectou via telemetria antes do registo UDP. Aguardando...");
             
-            // Regista temporariamente SEM marcar como "registered"
+            // Regista temporariamente sem marcar como registado
             roverManager.registerRoverTemporary(id, address);
             info = roverManager.findRover(id);
             }
@@ -77,11 +72,11 @@ public class TelemetryManager implements TCPServer.MessageHandler {
             roverManager.setConnected(id, address);
 
             System.out.println("[TelemetryManager] Rover " + id +
-                    " associated to connection " + connectionId);
+                    " associado à conexão " + connectionId);
             return;
         }
 
-        // Já temos roverId associado a esta connection -> isto é telemetria
+        // Já temos roverId associado a esta conexão -> telemetria
         try {
             TelemetryPayload payload = ProtocoloTSServer.decodeTelemetry(data);
             roverManager.updateTelemetry(roverId, payload);

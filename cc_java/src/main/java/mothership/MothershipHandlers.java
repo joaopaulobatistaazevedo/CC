@@ -15,7 +15,7 @@ import mothership.MothershipContext.MessageHandler;
 import mothership.RoverManager.RoverInfo;
 
 /**
- * Handlers de mensagens da Nave-Mãe (Thread-Safe)
+ * Handlers de mensagens da Nave-Mãe
  */
 public class MothershipHandlers {
 
@@ -47,7 +47,7 @@ public class MothershipHandlers {
             } else {
                 // Rover já existente -> atualizar
                 rover.setAddress(sender);
-                rover.markReadyForMission(); // Thread-safe
+                rover.markReadyForMission();
 
                 if (!caps.isEmpty()) {
                     rover.setCapabilities(new ArrayList<>(caps));

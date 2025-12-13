@@ -62,7 +62,6 @@ public class TelemetryPayload implements Payload {
 
         int p = 0;
 
-        // 8 bytes: coordenadas
         System.arraycopy(coordData, 0, data, p, 8);
         p += 8;
 

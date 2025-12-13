@@ -28,7 +28,7 @@ public class MothershipMain {
             ctx.registerHandler(MessageType.MSG_MISSION_PROGRESS, new ProgressHandler());
             ctx.registerHandler(MessageType.MSG_MISSION_COMPLETE, new CompleteHandler());
 
-            // Iniciar API REST
+            // Iniciar API
             api = new ObservationAPI(Config.API_REST_PORT, ctx.getRoverManager(), ctx.getMissionManager());
             api.start();
 

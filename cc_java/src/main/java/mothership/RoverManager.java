@@ -13,8 +13,7 @@ import common.message.RoverCapability;
 import common.payloads.TelemetryPayload;
 
 /**
- * Gestor de rovers registados e respetivo estado atual.
- * Thread-safe com lock-free operations onde possível.
+ * Gestor de rovers registados e respetivo estado atual
  */
 public class RoverManager {
 
@@ -33,12 +32,9 @@ public class RoverManager {
         return List.copyOf(rovers.values());
     }
 
-
-
-
     /**
      * Regista rover temporariamente (só com ID e endereço)
-     * Usado quando telemetria chega ANTES do registo UDP
+     * Usado quando telemetria chega antes do registo UDP
      */
     public void registerRoverTemporary(int roverId, InetSocketAddress addr) {
         RoverInfo existing = rovers.get(roverId);
@@ -49,11 +45,9 @@ public class RoverManager {
             return;
         }
 
-        // Criar rover temporário (sem capacidades, sem marcar como registered)
+        // Criar rover temporário (sem capacidades, sem marcar como registado)
         RoverInfo rover = new RoverInfo(roverId);
         rover.setAddress(addr);
-        // NÃO chamar rover.setRegistered(true)
-        // NÃO chamar rover.setWaiting(true)
 
         rovers.put(roverId, rover);
 
@@ -138,7 +132,7 @@ public class RoverManager {
     }
 
     /**
-     * Thread-safe RoverInfo usando lock-free operations.
+     * Informações do rover (capacidades, estado, telemetria)
      */
     public static class RoverInfo {
         public final int id;
@@ -167,7 +161,7 @@ public class RoverManager {
             this.registered = false;
         }
 
-        // Getters thread-safe
+        // Getters
         public List<RoverCapability> getCapabilities() {
             return capabilities.get();
         }
@@ -218,7 +212,7 @@ public class RoverManager {
             registered = value;
         }
 
-        // Operações atómicas para sequências
+        // Operações atómicas para seq's
         public int incrementLastSeqSent() {
             return lastSeqSent.incrementAndGet();
         }
@@ -245,7 +239,7 @@ public class RoverManager {
             }
         }
 
-        // Operação composta thread-safe
+        // Operação de atribuição de missão
         public synchronized boolean tryAssignMission() {
             if (waiting && registered) {
                 waiting = false;
@@ -254,7 +248,7 @@ public class RoverManager {
             return false;
         }
         
-        // Adicionar método para rollback:
+        // Método para rollback
         public synchronized void rollbackAssignment() {
             if (registered) {
                 waiting = true;

@@ -16,7 +16,7 @@ import mothership.MissionManager.MissionStatus;
 import mothership.RoverManager.RoverInfo;
 
 /**
- * API REST para observação do estado da missão (Thread-Safe)
+ * API para observação do estado da missão
  */
 public class ObservationAPI {
     

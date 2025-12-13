@@ -8,7 +8,7 @@ public class MissionProgressPayload implements Payload {
     public int missionId;
     public int progressPercent;
     public RoverStatus status;
-    public String summary;  // NOVO CAMPO
+    public String summary;
 
     public MissionProgressPayload() {
         this.summary = "";
@@ -25,8 +25,8 @@ public class MissionProgressPayload implements Payload {
     public byte[] serialize() {
         byte[] summaryBytes = summary.getBytes(StandardCharsets.UTF_8);
 
-        // 4 ints (4 bytes each) + size of string
-        int total = 4 + 4 + 4 + 4 + summaryBytes.length;
+        // 4 ints (4 bytes cada) + tamanho da string
+        int total = 16 + summaryBytes.length;
         byte[] data = new byte[total];
 
         int p = 0;
@@ -55,7 +55,7 @@ public class MissionProgressPayload implements Payload {
 
         int len = readInt(data, p);           p += 4;
 
-        // Validar length
+        // Validar comprimento
         if (len < 0 || p + len > data.length) {
             throw new IllegalArgumentException("Invalid summary length: " + len);
         }

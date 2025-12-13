@@ -24,7 +24,7 @@ import mothership.RoverManager.RoverInfo;
 import protocol.ProtocolContext;
 
 /**
- * Gestor de missões (Thread-Safe)
+ * Gestor de missões da Nave-Mãe
  */
 public class MissionManager {
 
@@ -115,11 +115,30 @@ public class MissionManager {
     }
 
     public enum MissionStatus {
-        PENDING,
-        ASSIGNED,
-        IN_PROGRESS,
-        COMPLETED,
-        FAILED
+        PENDING(1),
+        ASSIGNED(2),
+        IN_PROGRESS(3),
+        COMPLETED(4),
+        FAILED(5);
+
+        private final int code;
+
+        MissionStatus(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static MissionStatus fromCode(int code) {
+            for (MissionStatus cap : values()) {
+                if (cap.code == code) {
+                    return cap;
+                }
+            }
+            throw new IllegalArgumentException("Código de RoverCapability inválido: " + code);
+        }
     }
 
     private void initDefaultMissions() {
@@ -183,8 +202,8 @@ public class MissionManager {
     }
 
     /**
-     * ✅ ATUALIZADO: Atribui missão ao rover RESPEITANDO PRIORIDADE
-     * Prioridade MAIOR = mais urgente (executada primeiro)
+     * Atribui missão ao rover respeitando prioridades.
+     * Prioridade maior é mais urgente.
      */
     public boolean assignMissionToRover(ProtocolContext protocol, RoverInfo rover) throws IOException {
         if (!rover.isRegistered()) {
@@ -197,7 +216,7 @@ public class MissionManager {
             return false;
         }
 
-        // ✅ ORDENAR MISSÕES POR PRIORIDADE (maior primeiro)
+        // Ordenar missões por prioridade
         List<MissionInfo> sortedMissions = missions.values().stream()
             .sorted(Comparator.comparingInt((MissionInfo m) -> m.payload.priority).reversed())
             .collect(Collectors.toList());
@@ -236,13 +255,13 @@ public class MissionManager {
                     " (PRIORIDADE " + payload.priority + ") ao Rover " + rover.id);
 
             if (protocol.reliableSend(msg, rover.getAddress(), true)) {
-                System.out.println("[Nave-Mãe] ✅ Missão " + mission.payload.missionId +
+                System.out.println("[Nave-Mãe] Missão " + mission.payload.missionId +
                         " atribuída ao Rover " + rover.id +
                         " (task " + payload.task + ", prioridade " + payload.priority + ")");
                 mission.assignTo(rover.id);
                 return true;
             } else {
-                System.out.println("[Nave-Mãe] ⚠️ Falha ao atribuir missão " +
+                System.out.println("[Nave-Mãe] Falha ao atribuir missão " +
                         mission.payload.missionId + " ao Rover " + rover.id);
                 mission.unassign();
                 rover.rollbackAssignment();
@@ -291,7 +310,7 @@ public class MissionManager {
     }
 
     /**
-     * Thread-safe MissionInfo
+     * Informações sobre uma missão atribuída, com progresso e sumário atuais.
      */
     public static class MissionInfo {
         public final AssignMissionPayload payload;

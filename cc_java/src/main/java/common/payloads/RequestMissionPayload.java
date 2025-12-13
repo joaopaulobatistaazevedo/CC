@@ -6,6 +6,9 @@ import java.util.List;
 import common.message.RoverCapability;
 import common.message.RoverStatus;
 
+/**
+ * Payload de pedido de missão.
+ */
 public class RequestMissionPayload implements Payload {
     public RoverStatus status;
     public List<RoverCapability> capabilities;
@@ -27,15 +30,15 @@ public class RequestMissionPayload implements Payload {
 
         byte[] data = new byte[2 + MAX_ROVER_CAPS];
 
-        // status como int → armazenado em 1 byte
+        // status como int armazenado em 1 byte
         int statusInt = status.getCode();
         data[p++] = (byte) statusInt;
 
-        // número de capacidades como int → armazenado em 1 byte
+        // número de capacidades como int armazenado em 1 byte
         int countInt = capCount;
         data[p++] = (byte) countInt;
 
-        // capabilities
+        // capacidades
         for (int i = 0; i < MAX_ROVER_CAPS; i++) {
             int code = (i < capCount) ? capabilities.get(i).getCode() : 0;
             data[p++] = (byte) code;
@@ -55,7 +58,7 @@ public class RequestMissionPayload implements Payload {
         int p = 0;
         int end = length;
 
-        // status como int (lido de 1 byte unsigned)
+        // byte de status
         int statusInt = data[p++] & 0xFF;
 
         RoverStatus[] values = RoverStatus.values();
@@ -64,12 +67,13 @@ public class RequestMissionPayload implements Payload {
         }
         status = values[statusInt];
 
-        // capCount como int (1 byte unsigned)
+        // byte de número de capacidades
         if (p + 1 > end) {
             throw new IllegalArgumentException("Not enough data for capability count");
         }
         int capCount = data[p++] & 0xFF;
 
+        // Leitura das capacidades
         capabilities = new ArrayList<>();
 
         int bytesRemaining = end - p;

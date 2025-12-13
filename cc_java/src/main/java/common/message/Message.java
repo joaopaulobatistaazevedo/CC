@@ -37,12 +37,10 @@ public class Message<T extends Payload> implements Payload {
 
     /**
      * Método vazio para compatibilidade com interface Payload.
-     * Use deserialize(byte[], T) em vez deste.
+     * Usar deserialize(byte[], T) em vez deste.
      */
     @Override
-    public void deserialize(byte[] data) {
-        // Não usado - use deserialize(byte[], T payloadInstance)
-    }
+    public void deserialize(byte[] data) {}
 
     /**
      * Desserializa uma mensagem com uma instância de payload fornecida.

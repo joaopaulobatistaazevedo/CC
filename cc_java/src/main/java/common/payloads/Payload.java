@@ -1,5 +1,9 @@
 package common.payloads;
 
+/**
+ * Interface para payloads de mensagens que fornece métodos de escrita e leitura de bytes.
+ * Implementações fornecem métodos de serialização e desserialização.
+ */
 public interface Payload {
     /** Escreve os dados do payload no buffer */
     byte[] serialize();
