@@ -51,7 +51,7 @@ public class MothershipHandlers {
                 // Verificar se rover tem missão órfã
                 MissionInfo staleMission = ctx.getMissionManager().findMissionByRover(roverId);
                 if (staleMission != null && staleMission.isActive()) {
-                    System.out.println("[Nave-Mãe] ⚠️ Rover " + roverId + 
+                    System.out.println("[Nave-Mãe] Rover " + roverId + 
                                       " requisita missão mas tem missão " + 
                                       staleMission.payload.missionId + " ainda " + 
                                       staleMission.getStatus());

@@ -74,7 +74,7 @@ public class MissionManager {
                 long referenceTime = lastUpdate > 0 ? lastUpdate : startTime;
                 
                 if (referenceTime > 0 && (now - referenceTime) > STALE_MISSION_TIMEOUT_MS) {
-                    System.out.println("[Nave-Mãe] ⚠️ Missão " + mission.payload.missionId + 
+                    System.out.println("[Nave-Mãe] Missão " + mission.payload.missionId + 
                                      " sem updates há muito tempo - marcando como FAILED");
                     mission.markFailed();
                     
