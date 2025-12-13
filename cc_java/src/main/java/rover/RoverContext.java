@@ -257,7 +257,7 @@ public class RoverContext {
             if (received.message.type != MessageType.MSG_ACK) {
                 int currentSeq = lastSeqFromServer.get();
                 if (received.message.seq <= currentSeq) {
-                    System.out.println("⚠️ [Rover " + roverId + "] MENSAGEM DUPLICADA ignorada " +
+                    System.out.println("[Rover " + roverId + "] MENSAGEM DUPLICADA ignorada " +
                             "(tipo=" + received.message.type + 
                             ", seq=" + received.message.seq + 
                             ", esperado > " + currentSeq + ")");
