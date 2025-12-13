@@ -12,9 +12,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import common.Config;
-import common.MessageFormat.Message;
-import common.MessageFormat.MessageType;
-import common.MessageFormat.MissionTask;
+import common.message.Message;
+import common.message.MessageType;
+import common.message.MissionTask;
 import common.locations.Area;
 import common.locations.Coord;
 import common.parameters.CaptureParams;

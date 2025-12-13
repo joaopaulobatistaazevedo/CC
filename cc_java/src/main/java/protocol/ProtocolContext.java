@@ -9,8 +9,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 import common.Config;
-import common. MessageFormat. Message;
-import common. MessageFormat.MessageType;
+import common.message. Message;
+import common.message.MessageType;
 import common.payloads.AckPayload;
 import common.payloads.Payload;
 import transport.Transport;
@@ -67,17 +67,17 @@ public class ProtocolContext {
                 if (received. message.type == MessageType.MSG_ACK) {
                     // ACK explícito
                     AckPayload ack = (AckPayload) received.message.payload;
-                    String key = ack.refType + "-" + ack. refId;
+                    String key = ack.refType + "-" + ack.refId;
                     
-                    BlockingQueue<Boolean> ackQueue = pendingAcks. get(key);
+                    BlockingQueue<Boolean> ackQueue = pendingAcks.get(key);
                     if (ackQueue != null) {
-                        ackQueue. offer(true);
+                        ackQueue.offer(true);
                         System.out.println("[Protocol] ✓ ACK entregue para " + key);
                     }
                 } else if (received.message. type == MessageType. MSG_ASSIGN_MISSION) {
-                    // ✅ ASSIGN_MISSION = ACK implícito para REQUEST_MISSION
+                    // message ASSIGN_MISSION = ACK implícito para REQUEST_MISSION
                     String key = "MSG_REQUEST_MISSION-" + 1;  // seq do request
-                    BlockingQueue<Boolean> ackQueue = pendingAcks. get(key);
+                    BlockingQueue<Boolean> ackQueue = pendingAcks.get(key);
                     if (ackQueue != null) {
                         ackQueue.offer(true);
                         System.out.println("[Protocol] ✓ ACK implícito (ASSIGN_MISSION recebido)");
@@ -135,69 +135,70 @@ public class ProtocolContext {
     }
 
     /**
- * Envio confiável - continua a tentar mesmo com erros de rede
- */
-public boolean reliableSend(Message<? extends Payload> msg, InetSocketAddress dest, 
-    boolean waitAck) throws IOException {
-if (! waitAck) {
-transport.send(msg, dest);
-return true;
-}
+    * Envio confiável - continua a tentar mesmo com erros de rede
+     */
+   public boolean reliableSend(Message<? extends Payload> msg, InetSocketAddress dest, 
+                                boolean waitAck) throws IOException {
+        if (! waitAck) {
+            transport.send(msg, dest);
+            return true;
+        }
 
-String ackKey = msg.type + "-" + msg.seq;
-BlockingQueue<Boolean> ackQueue = new LinkedBlockingQueue<>();
-pendingAcks. put(ackKey, ackQueue);
+        String ackKey = msg.type + "-" + msg.seq;
+        BlockingQueue<Boolean> ackQueue = new LinkedBlockingQueue<>();
+        pendingAcks. put(ackKey, ackQueue);
 
-int retries = 0;
+        int retries = 0;
 
-try {
-while (retries < maxRetries) {
-retries++;
+        try {
+            while (retries < maxRetries) {
+            retries++;
 
-// ✅ Tentar enviar, mas continuar mesmo se falhar
-try {
-transport. send(msg, dest);
-System.out.printf("[Protocol] Enviando %s (seq=%d), tentativa %d/%d%n",
-msg.type, msg.seq, retries, maxRetries);
-} catch (IOException e) {
-System.err. printf("[Protocol] Erro no envio (tentativa %d/%d): %s%n", 
-retries, maxRetries, e.getMessage());
+            // Tentar enviar, mas continuar mesmo se falhar
+            try {
+                transport. send(msg, dest);
+                System.out.printf("[Protocol] Enviando %s (seq=%d), tentativa %d/%d%n",
+                msg.type, msg.seq, retries, maxRetries);
+            } catch (IOException e) {
+                System.err. printf("[Protocol] Erro no envio (tentativa %d/%d): %s%n", 
+                retries, maxRetries, e.getMessage());
 
-// Esperar um pouco antes de tentar novamente
-try {
-Thread.sleep(1000);
-} catch (InterruptedException ie) {
-Thread.currentThread().interrupt();
-break;
-}
-continue;  // ← Continua para a próxima tentativa
-}
+                // Esperar um pouco antes de tentar novamente
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                continue;  // ← Continua para a próxima tentativa
+            }
 
-// Esperar ACK na fila
-try {
-Boolean ackReceived = ackQueue.poll(ackTimeoutMs, TimeUnit.MILLISECONDS);
+            // Esperar ACK na fila
+            try {
+                Boolean ackReceived = ackQueue.poll(ackTimeoutMs, TimeUnit.MILLISECONDS);
 
-if (ackReceived != null && ackReceived) {
-System.out.println("[Protocol] ✓ ACK recebido");
-return true;
-}
-} catch (InterruptedException e) {
-Thread. currentThread().interrupt();
-break;
-}
+                if (ackReceived != null && ackReceived) {
+                    System.out.println("[Protocol] ✓ ACK recebido");
+                    return true;
+                }
+            } catch (InterruptedException e) {
+                Thread. currentThread().interrupt();
+                break;
+            }
 
-if (retries < maxRetries) {
-System.out. printf("[Protocol] Timeout, reenvio %d/%d%n", retries + 1, maxRetries);
-}
-}
+            if (retries < maxRetries) {
+                System.out. printf("[Protocol] Timeout, reenvio %d/%d%n", retries + 1, maxRetries);
+            }
+        }
 
-System.out. printf("[Protocol] FALHA: ACK não recebido após %d tentativas%n", maxRetries);
-return false;
+        System.out. printf("[Protocol] FALHA: ACK não recebido após %d tentativas%n", maxRetries);
+        return false;
 
-} finally {
-pendingAcks.remove(ackKey);
-}
-}
+        } finally {
+            pendingAcks.remove(ackKey);
+        }
+    }
+
     public void close() {
         running = false;
         receiverThread.interrupt();

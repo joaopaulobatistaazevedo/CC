@@ -5,8 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import common.Config;
-import common.MessageFormat.MessageType;
-import common.MessageFormat.RoverCapability;
+import common.message.MessageType;
+import common.message.RoverCapability;
 import rover.RoverHandlers.AssignMissionHandler;
 
 /**

@@ -3,8 +3,6 @@ package common.parameters;
 import common.payloads.Payload;
 
 /**
- * Interface para parâmetros específicos de cada missão.
+ * Interface identificadora de parâmetros de missão.
  */
-public interface MissionParams extends Payload {
-
-}
+public interface MissionParams extends Payload {}

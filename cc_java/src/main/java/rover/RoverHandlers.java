@@ -3,8 +3,8 @@ package rover;
 import java.io.IOException;
 
 import common.Config;
-import common.MessageFormat.Message;
-import common.MessageFormat.RoverStatus;
+import common.message.Message;
+import common.message.RoverStatus;
 import common.locations.Area;
 import common.locations.Coord;
 import common.parameters.CaptureParams;

@@ -1,5 +1,6 @@
 package common.locations;
 
+// Coordenada 2D
 public class Coord implements Location {
     public float x;
     public float y;
@@ -32,7 +33,6 @@ public class Coord implements Location {
 
     @Override
     public String toString() {
-        // Exibe coordenadas com 2 casas decimais e separadas por vírgula
         return String.format("(%.2f, %.2f)", x, y);
     }
 }

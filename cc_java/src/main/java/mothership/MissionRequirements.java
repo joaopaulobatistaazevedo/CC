@@ -1,7 +1,7 @@
 package mothership;
 
-import common.MessageFormat.MissionTask;
-import common.MessageFormat.RoverCapability;
+import common.message.MissionTask;
+import common.message.RoverCapability;
 
 /**
  * Define os requisitos de capacidades para cada tipo de missão

@@ -10,10 +10,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import common.Config;
-import common.MessageFormat.Message;
-import common.MessageFormat.MessageType;
-import common.MessageFormat.RoverCapability;
-import common.MessageFormat.RoverStatus;
+import common.message.Message;
+import common.message.MessageType;
+import common.message.RoverCapability;
+import common.message.RoverStatus;
 import common.locations.Coord;
 import common.payloads.AckPayload;
 import common.payloads.MissionCompletePayload;
@@ -70,7 +70,7 @@ public class RoverContext {
     // Endereço UDP para mensagens
     this.mothershipAddr = new InetSocketAddress(mothershipIp, mothershipPort);
     
-    // ✅ CORREÇÃO: Endereço TCP separado para telemetria
+    //  CORREÇÃO: Endereço TCP separado para telemetria
     InetSocketAddress telemetryAddr = new InetSocketAddress(mothershipIp, Config.MOTHERSHIP_TCP_PORT);
     ProtocoloTSClient protoTS = new ProtocoloTSClient(roverId, telemetryAddr);
     
@@ -211,7 +211,7 @@ public class RoverContext {
         }
         System. out.println();
     
-        // ✅ TENTAR VÁRIAS VEZES, NÃO DESISTIR
+        //  TENTAR VÁRIAS VEZES, NÃO DESISTIR
         int registerAttempts = 0;
         int maxRegisterAttempts = 3;
         boolean registered = false;
@@ -233,7 +233,7 @@ public class RoverContext {
             }
         }
     
-        // ✅ CONTINUAR A ESCUTAR MESMO SE FALHOU O REGISTO
+        //  CONTINUAR A ESCUTAR MESMO SE FALHOU O REGISTO
         // (a Nave-Mãe pode ter recebido o pedido mesmo sem ACK)
         System.out.println("[Rover " + roverId + "] Aguardando missões...\n");
         setWaitingForMission(true);

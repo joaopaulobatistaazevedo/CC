@@ -1,6 +1,6 @@
 package common.payloads;
 
-import common.MessageFormat.MissionTask;
+import common.message.MissionTask;
 import common.locations.Area;
 import common.locations.Coord;
 import common.locations.Location;
@@ -8,11 +8,14 @@ import common.parameters.CaptureParams;
 import common.parameters.MissionParams;
 import common.parameters.SampleParams;
 
+/**
+ * Payload para atribuição de missão a um rover.
+ */
 public class AssignMissionPayload implements Payload {
     public int missionId;
-    public MissionTask task;
     public int durationSeconds;
     public int updateIntervalSeconds;
+    public MissionTask task;
     public Location location;       // 8 ou 16 bytes
     public MissionParams param;     // 8 bytes
     public int priority;
@@ -24,7 +27,7 @@ public class AssignMissionPayload implements Payload {
     }
 
     public AssignMissionPayload(int missionId, MissionTask task, int durationSeconds, int updateIntervalSeconds,
-            Location location, MissionParams param, int priority) {
+                                Location location, MissionParams param, int priority) {
 
         this.missionId = missionId;
         this.task = task;
@@ -37,34 +40,32 @@ public class AssignMissionPayload implements Payload {
 
     @Override
     public byte[] serialize() {
-        // ---- calcular tamanho ----
         byte[] locationBytes  = location.serialize(); // 8 ou 16 bytes
-        int size = 28 + locationBytes.length; // 20 + 8 param + 8/16 location
+        int size = 28 + locationBytes.length; // 20 + 8 parametros + 8/16 location
 
 
         byte[] data = new byte[size];
-        int p = 0;
+        int p = 0; // posição de escrita
 
-        // ---- escrever ----
         writeInt(missionId, data, p);               p += 4;
         writeInt(task.getCode(), data, p);          p += 4;
         writeInt(durationSeconds, data, p);         p += 4;
         writeInt(updateIntervalSeconds, data, p);   p += 4;
 
-        writeInt(priority, data, p);
-        p += 4;
+        writeInt(priority, data, p);                p += 4;
 
         if (param != null) {
             byte[] parameterBytes = param.serialize(); // 8 bytes
             System.arraycopy(parameterBytes, 0, data, p, 8);
         } else {
-            // Fill with zeros if param is null
+            // Preencher com 0's se não houver parâmetros
             for (int i = 0; i < 8; i++) {
                 data[p + i] = 0;
             }
         }
-        p += 8;  // Always advance 8 bytes
+        p += 8;
 
+        // Cópia da location para o array principal
         System.arraycopy(locationBytes, 0, data, p, locationBytes.length);
 
         return data;

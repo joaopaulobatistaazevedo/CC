@@ -6,8 +6,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 import common.Config;
-import common.MessageFormat.Message;
-import common.MessageFormat.MessageType;
+import common.message.Message;
+import common.message.MessageType;
 import common.payloads.Payload;
 import mothership.RoverManager.RoverInfo;
 import protocol.ProtocolContext;

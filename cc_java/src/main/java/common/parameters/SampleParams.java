@@ -1,7 +1,7 @@
 package common.parameters;
 
 /**
- * Parâmetros para missões de recolha de amostras
+ * Parâmetros para missões de recolha de amostras.
  */
 public class SampleParams implements MissionParams {
     public int sampleCount;
@@ -17,12 +17,11 @@ public class SampleParams implements MissionParams {
 
     @Override
     public byte[] serialize() {
-        byte[] data = new byte[8];   // 4 bytes int + 4 bytes float
+        byte[] data = new byte[8];
         writeInt(sampleCount, data, 0);
         writeFloat(depthCm, data, 4);
         return data;
     }
-
 
     @Override
     public void deserialize(byte[] data) {

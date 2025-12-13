@@ -1,6 +1,6 @@
 package common.payloads;
 
-import common.MessageFormat.RoverStatus;
+import common.message.RoverStatus;
 import common.locations.Coord;
 
 public class TelemetryPayload implements Payload {
