@@ -47,6 +47,18 @@ public class MothershipHandlers {
             } else {
                 // Rover já existente -> atualizar
                 rover.setAddress(sender);
+                
+                // Verificar se rover tem missão órfã
+                MissionInfo staleMission = ctx.getMissionManager().findMissionByRover(roverId);
+                if (staleMission != null && staleMission.isActive()) {
+                    System.out.println("[Nave-Mãe] ⚠️ Rover " + roverId + 
+                                      " requisita missão mas tem missão " + 
+                                      staleMission.payload.missionId + " ainda " + 
+                                      staleMission.getStatus());
+                    System.out.println("[Nave-Mãe] ✓ Auto-completando missão antiga (rover está livre)");
+                    staleMission.complete();
+                }
+                
                 rover.markReadyForMission();
 
                 if (!caps.isEmpty()) {
@@ -95,7 +107,7 @@ public class MothershipHandlers {
                 System.out.printf("[Nave-Mãe] Rover %d completou missão %d: %s%n",
                         roverId, mission.payload.missionId, complete.summary);
 
-                mission.updateProgress(100, complete.summary);
+                mission.complete();
             } else {
                 System.out.println("[DEBUG] ERRO: Missão não encontrada para rover " + roverId);
             }
