@@ -2,7 +2,7 @@
 // Mantém o resto da lógica igual ao ficheiro original, só foram adicionadas
 // verificações e apresentação para o estado de sleep.
 
-const API_URL = 'http://localhost:8080/api';
+const API_URL = 'http://10.0.10.1:8080/api';
 const UPDATE_INTERVAL = 1000;
 const MAX_LOGS = 200;
 const MAX_PATH_POINTS = 300;
