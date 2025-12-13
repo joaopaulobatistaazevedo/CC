@@ -31,8 +31,8 @@ public class MissionManager {
     private final RoverManager roverManager;
     private final Map<Integer, MissionInfo> missions = new ConcurrentHashMap<>();
     
-    // Timeout para missões sem updates (1 minuto)
-    private static final long STALE_MISSION_TIMEOUT_MS = 1 * 60 * 1000;
+    // Timeout para missões sem updates (15 segundos)
+    private static final long STALE_MISSION_TIMEOUT_MS = 15 * 1000;
 
     public MissionManager(RoverManager roverManager) {
         this.roverManager = roverManager;
@@ -47,7 +47,7 @@ public class MissionManager {
         Thread checker = new Thread(() -> {
             while (true) {
                 try {
-                    Thread.sleep(60000);  // Verificar a cada minuto
+                    Thread.sleep(5000);  // Verificar a cada 5 segundos
                     checkStaleMissions();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -381,11 +381,22 @@ public class MissionManager {
             System.out.println("[DEBUG] Missão " + payload.missionId + " -> progress: " +
                     oldProgress + "% → " + newProgress + "%");
 
-            if (newProgress >= 100 && status.compareAndSet(MissionStatus.IN_PROGRESS, MissionStatus.COMPLETED)) {
-                long end = System.currentTimeMillis();
-                endTime.set(end);
-                long duration = (end - startTime.get()) / 1000;
-                System.out.println("[DEBUG] Missão " + payload.missionId + " -> status: IN_PROGRESS → COMPLETED (duração: " + duration + "s)");
+            // Completar missão se progresso = 100%
+            if (newProgress >= 100) {
+                MissionStatus currentStatus = status.get();
+                if (currentStatus == MissionStatus.IN_PROGRESS || 
+                    currentStatus == MissionStatus.ASSIGNED) {
+                    if (status.compareAndSet(currentStatus, MissionStatus.COMPLETED)) {
+                        long end = System.currentTimeMillis();
+                        endTime.set(end);
+                        roverId.set(-1);  // Libertar rover
+                        assigned = false;
+                        long duration = (end - startTime.get()) / 1000;
+                        System.out.println("[DEBUG] Missão " + payload.missionId + 
+                                          " → status: " + currentStatus + " → COMPLETED (duração: " + 
+                                          duration + "s, rover libertado)");
+                    }
+                }
             }
         }
         
@@ -397,7 +408,31 @@ public class MissionManager {
             if (current == MissionStatus.IN_PROGRESS || current == MissionStatus.ASSIGNED) {
                 status.set(MissionStatus.FAILED);
                 endTime.set(System.currentTimeMillis());
-                System.out.println("[DEBUG] Missão " + payload.missionId + " -> status: " + current + " → FAILED");
+                roverId.set(-1);  // Libertar rover
+                assigned = false;
+                progress.set(0);
+                System.out.println("[DEBUG] Missão " + payload.missionId + 
+                                  " → status: " + current + " → FAILED (rover libertado)");
+            }
+        }
+
+        /**
+         * Completa missão e liberta todos os recursos
+         */
+        public void complete() {
+            MissionStatus current = status.get();
+            if (current == MissionStatus.IN_PROGRESS || 
+                current == MissionStatus.ASSIGNED) {
+                
+                status.set(MissionStatus.COMPLETED);
+                progress.set(100);
+                endTime.set(System.currentTimeMillis());
+                currentSummary.set("Completada");
+                roverId.set(-1);  // Libertar rover
+                assigned = false;
+                
+                System.out.println("[MissionInfo] Missão " + payload.missionId + 
+                                  " → COMPLETED (rover libertado)");
             }
         }
 
