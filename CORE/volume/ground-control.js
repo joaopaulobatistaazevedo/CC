@@ -24,16 +24,14 @@ const mapConfig = {
     mothershipPosition: { x: 0, y: 0 },
 
     // Estes valores batem com Config.CHARGING_STATIONS
-    // rover_control.js - substituir as linhas 25-29
-chargers: [
-    { id: 'BASE',      x: 0.0,    y: 0.0    },   // Base principal
-    { id: 'NORDESTE',  x: 500.0,  y: 500.0  },   // Estação nordeste
-    { id: 'NOROESTE',  x: -250.0, y: 300.0  },   // Estação noroeste
-    { id: 'SUDESTE',   x: 200.0,  y: -200.0 }    // Estação sudeste
-],
-    
+    chargers: [
+        { id: 'BASE',  x: 0.0,   y: 0.0   },   // Base principal
+        { id: 'WEST',  x: 40.0,  y: 20.0  },   // Posto Oeste
+        { id: 'EAST',  x: 140.0, y: 80.0  }    // Posto Leste
+    ],
 
-proximityRadius: 0.2  // Igualar ao Java
+    // raio (m) – igual a Config.BASE_PROXIMITY_RADIUS
+    proximityRadius: 5.0
 };
 
 // Paleta de cores para trajetos dos rovers
